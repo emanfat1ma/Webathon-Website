@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { supabase } from './supabase'
 import './Fans.css'
 
 const fmtRs = (n) => 'Rs ' + n.toLocaleString('en-US')
@@ -152,14 +153,20 @@ export default function Fans() {
     setActive(i); setStatus({ m: '', err: false }); setPop((p) => p + 1)
   }
 
-  const buy = () => {
+  const buy = async () => {
     if (!total) { setStatus({ m: 'Add at least one ticket first.', err: true }); return }
     setBuying('processing')
-    later(() => {
-      setBuying('tearing'); burst()
-      setStatus({ m: `Demo order confirmed for ${fmtRs(total)}. No payment was taken.`, err: false })
-      later(() => { setBuying('idle'); setOrderNo((n) => n + 1); setQ([1, 0, 0]); setPicks([[], [], []]); setPop((p) => p + 1) }, 2600)
-    }, 700)
+    const tickets = q.map((n, i) => ({ tier: TIERS[i].n, qty: n, price: TIERS[i].p, seats: picks[i] })).filter((t) => t.qty > 0)
+    let no = null
+    if (supabase) {
+      const { data, error } = await supabase.rpc('place_ticket_order', { p_match: 'Wapda vs Army · 20 Feb 2027', p_tickets: tickets, p_total: total })
+      if (error) { setBuying('idle'); setStatus({ m: 'Could not save your order: ' + error.message, err: true }); return }
+      no = data
+    } else await new Promise((r) => setTimeout(r, 700))
+    if (no != null) setOrderNo(Number(no))
+    setBuying('tearing'); burst()
+    setStatus({ m: no != null ? `Order #${String(no).padStart(6, '0')} saved for ${fmtRs(total)}. No payment was taken.` : `Demo order confirmed for ${fmtRs(total)}. Not saved (no database connected).`, err: false })
+    later(() => { setBuying('idle'); setOrderNo((n) => n + 1); setQ([1, 0, 0]); setPicks([[], [], []]); setPop((p) => p + 1) }, 2600)
   }
 
   const subscribe = (e) => {

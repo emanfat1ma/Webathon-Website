@@ -5,6 +5,8 @@ import { Menu, X, Radio, Calendar, MapPin, Search, Phone, Mail, Trophy, ChevronR
 import 'leaflet/dist/leaflet.css'
 import { events, matches, teams, teamName as tn, demoLive, players, news, venues, contacts, faqs, gallery } from './data'
 import CalendarPage from './Calendar'
+import HomePage from './Home'
+import LiveFloater from './LiveFloater'      // ← new
 
 const NAV = [['', 'Home'], ['events', 'Events'], ['calendar', 'Calendar'], ['fixtures', 'Fixtures'], ['teams', 'Teams'], ['news', 'News'], ['map', 'Map']]
 const MORE = [['live', 'Live'], ['players', 'Players'], ['contacts', 'Contacts']]
@@ -432,6 +434,7 @@ export default function App() {
       <main>{page}</main>
       <footer className="mt-10 border-t border-white/10 py-8 text-center text-sm text-white/50">PBBF Connect (demo) · <a href="#/admin" className="underline">Admin</a> · Inspired by community sports sites; original branding.</footer>
       {regEvent && <Register event={regEvent} onClose={() => setReg(null)} />}
+      <LiveFloater/>
     </div>
   )
 }

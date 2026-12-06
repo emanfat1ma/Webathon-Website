@@ -157,3 +157,24 @@
   .fans *,.fans *::before,.fans *::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}
   .tk.idle,.f-ticker .tr{animation:none}
 }
+
+.f-modal{position:fixed;inset:0;z-index:70;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.f-dialog{background:var(--panel);color:var(--fg);border-radius:20px;padding:22px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 32px);overflow-y:auto;animation:fin .25s both}
+.f-dialog .hd{display:flex;justify-content:space-between;align-items:center}
+.f-dialog .hd h2{font-size:26px}
+.f-dialog .x{background:var(--panel2);border:0;color:var(--fg);width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer}
+.f-dialog .sum{background:var(--panel2);border-radius:14px;padding:12px 14px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.f-dialog .ln{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.f-dialog .ln small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.f-dialog .ln.tot{border-top:1px solid var(--line);padding-top:8px;font-weight:700}
+.f-dialog label{font-size:13px;font-weight:600;color:var(--muted);margin-top:6px}
+.f-dialog input:not([type=checkbox]),.f-dialog select{background:var(--panel2);border:1.5px solid #ffffff22;color:var(--fg);border-radius:10px;padding:10px 12px;min-height:44px;font:15px var(--body);width:100%}
+.f-dialog input[aria-invalid=true]{border-color:var(--accent2)}
+.f-dialog .ck{display:flex;gap:10px;align-items:flex-start;font-weight:400;color:var(--fg);margin:8px 0}
+.f-dialog .ck input{margin-top:3px;accent-color:var(--accent)}
+.f-dialog .er{margin:0;color:var(--accent2);font-size:13px}
+.f-dialog .f-btn{margin-top:8px}
+.receipt{background:var(--panel2);border:1px solid #4ade8066;border-radius:14px;padding:12px 14px;margin-top:10px;font-size:14px}
+.receipt b{color:var(--ok)}
+.receipt p{margin:2px 0;color:var(--muted)}
+.receipt .back{margin-top:8px}

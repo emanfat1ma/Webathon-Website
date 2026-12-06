@@ -55,6 +55,10 @@ export default function Fans() {
   const [email, setEmail] = useState('')
   const [nmsg, setNmsg] = useState('')
   const [drawn, setDrawn] = useState(false)
+  const [checkout, setCheckout] = useState(false)
+  const [form, setForm] = useState({ name: '', email: '', phone: '', pay: 'Pay at the gate', agree: false })
+  const [errs, setErrs] = useState({})
+  const [receipt, setReceipt] = useState(null)
   const vbRef = useRef([0, 0, 400, 300]), raf = useRef(0), timers = useRef([])
   const mapRef = useRef(null), tkRef = useRef(null), courtRef = useRef(null), cvRef = useRef(null)
   const parts = useRef([]), cfRaf = useRef(0)
@@ -134,7 +138,7 @@ export default function Fans() {
   }
   const unzoom = () => { setZoomed(false); tween([0, 0, 400, 300]); later(() => setZone(-1), reduce ? 0 : 400) }
   useEffect(() => {
-    const f = (e) => { if (e.key === 'Escape' && zoomed) unzoom() }
+    const f = (e) => { if (e.key !== 'Escape') return; if (checkout && buying === 'idle') setCheckout(false); else if (zoomed) unzoom() }
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
   })
 
@@ -153,19 +157,35 @@ export default function Fans() {
     setActive(i); setStatus({ m: '', err: false }); setPop((p) => p + 1)
   }
 
-  const buy = async () => {
+  const openCheckout = () => {
     if (!total) { setStatus({ m: 'Add at least one ticket first.', err: true }); return }
+    setStatus({ m: '', err: false }); setErrs({}); setReceipt(null); setCheckout(true)
+  }
+  const setF = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const placeOrder = async (e) => {
+    e.preventDefault()
+    const er = {}
+    if (form.name.trim().length < 2) er.name = 'Enter your full name.'
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) er.email = 'Enter a valid email like name@example.com.'
+    if (!/^[+\d][\d\s-]{8,15}$/.test(form.phone.trim())) er.phone = 'Enter a valid phone number like 0300 1234567.'
+    if (!form.agree) er.agree = 'Please accept the ticket terms.'
+    setErrs(er)
+    if (Object.keys(er).length) return
     setBuying('processing')
     const tickets = q.map((n, i) => ({ tier: TIERS[i].n, qty: n, price: TIERS[i].p, seats: picks[i] })).filter((t) => t.qty > 0)
     let no = null
     if (supabase) {
-      const { data, error } = await supabase.rpc('place_ticket_order', { p_match: 'Wapda vs Army · 20 Feb 2027', p_tickets: tickets, p_total: total })
-      if (error) { setBuying('idle'); setStatus({ m: 'Could not save your order: ' + error.message, err: true }); return }
+      const { data, error } = await supabase.rpc('place_ticket_order', {
+        p_match: 'Wapda vs Army · 20 Feb 2027', p_tickets: tickets, p_total: total,
+        p_name: form.name.trim(), p_email: form.email.trim().toLowerCase(), p_phone: form.phone.trim(), p_payment: form.pay,
+      })
+      if (error) { setBuying('idle'); setErrs({ form: 'Could not save your order: ' + error.message }); return }
       no = data
     } else await new Promise((r) => setTimeout(r, 700))
+    setCheckout(false)
     if (no != null) setOrderNo(Number(no))
+    setReceipt({ no, total, count, tickets, name: form.name.trim(), email: form.email.trim(), saved: no != null })
     setBuying('tearing'); burst()
-    setStatus({ m: no != null ? `Order #${String(no).padStart(6, '0')} saved for ${fmtRs(total)}. No payment was taken.` : `Demo order confirmed for ${fmtRs(total)}. Not saved (no database connected).`, err: false })
     later(() => { setBuying('idle'); setOrderNo((n) => n + 1); setQ([1, 0, 0]); setPicks([[], [], []]); setPop((p) => p + 1) }, 2600)
   }
 
@@ -182,6 +202,38 @@ export default function Fans() {
   return (
     <div className="fans">
       <canvas ref={cvRef} className="fans-cf" />
+
+      {checkout && (
+        <div className="f-modal" onClick={() => buying === 'idle' && setCheckout(false)}>
+          <form className="f-dialog" role="dialog" aria-modal="true" aria-labelledby="f-co-t" onClick={(e) => e.stopPropagation()} onSubmit={placeOrder} noValidate>
+            <div className="hd"><h2 id="f-co-t">Checkout</h2><button type="button" className="x" aria-label="Close checkout" onClick={() => buying === 'idle' && setCheckout(false)}>×</button></div>
+            <div className="sum">
+              <span className="f-tag">Wapda vs Army · 20 Feb 2027</span>
+              {q.map((n, i) => n > 0 && (
+                <div className="ln" key={TIERS[i].n}><span>{n} × {TIERS[i].n}{picks[i].length ? <small>Seats {picks[i].map((x) => x.split('-').slice(1).join('')).join(', ')}</small> : <small>Best available</small>}</span><b>{fmtRs(n * TIERS[i].p)}</b></div>
+              ))}
+              <div className="ln tot"><span>Total</span><b>{fmtRs(total)}</b></div>
+            </div>
+            <label htmlFor="fans-co-name">Full name</label>
+            <input id="fans-co-name" autoComplete="name" value={form.name} onChange={(e) => setF('name', e.target.value)} aria-invalid={!!errs.name} />
+            {errs.name && <p className="er">{errs.name}</p>}
+            <label htmlFor="fans-co-email">Email</label>
+            <input id="fans-co-email" type="email" autoComplete="email" value={form.email} onChange={(e) => setF('email', e.target.value)} aria-invalid={!!errs.email} />
+            {errs.email && <p className="er">{errs.email}</p>}
+            <label htmlFor="fans-co-phone">Phone</label>
+            <input id="fans-co-phone" type="tel" autoComplete="tel" placeholder="0300 1234567" value={form.phone} onChange={(e) => setF('phone', e.target.value)} aria-invalid={!!errs.phone} />
+            {errs.phone && <p className="er">{errs.phone}</p>}
+            <label htmlFor="fans-co-pay">Payment method (demo, nothing is charged)</label>
+            <select id="fans-co-pay" value={form.pay} onChange={(e) => setF('pay', e.target.value)}>
+              {['Pay at the gate', 'JazzCash', 'Easypaisa', 'Card'].map((m) => <option key={m}>{m}</option>)}
+            </select>
+            <label className="ck"><input type="checkbox" checked={form.agree} onChange={(e) => setF('agree', e.target.checked)} /> I accept the ticket terms. Tickets are non-transferable in this demo.</label>
+            {errs.agree && <p className="er">{errs.agree}</p>}
+            {errs.form && <p className="er">{errs.form}</p>}
+            <button className="f-btn" type="submit" disabled={buying !== 'idle'}>{buying === 'processing' ? 'Placing order…' : `Confirm order · ${fmtRs(total)}`}</button>
+          </form>
+        </div>
+      )}
 
       <header className="f-hero">
         <div className="f-wrap">
@@ -248,8 +300,17 @@ export default function Fans() {
               </div>
             </div>
           ))}
-          <div className="total"><h3>Total {fmtRs(total)}</h3><button className="f-btn" disabled={buying !== 'idle'} onClick={buy}>{buying === 'processing' ? 'Processing…' : buying === 'tearing' ? 'Done ✓' : 'Buy tickets (demo)'}</button></div>
+          <div className="total"><h3>Total {fmtRs(total)}</h3><button className="f-btn" disabled={buying !== 'idle'} onClick={openCheckout}>{buying === 'tearing' ? 'Done ✓' : 'Checkout'}</button></div>
           <p className={`status ${status.err ? 'err' : ''}`} role="status">{status.m}</p>
+          {receipt && (
+            <div className="receipt" role="status">
+              <b>Order {receipt.no != null ? '#' + String(receipt.no).padStart(6, '0') : '(demo)'} confirmed</b>
+              <p>{receipt.name} · {receipt.email}</p>
+              {receipt.tickets.map((t) => <p key={t.tier}>{t.qty} × {t.tier}{t.seats.length ? ` · seats ${t.seats.map((x) => x.split('-').slice(1).join('')).join(', ')}` : ''}</p>)}
+              <p>Total {fmtRs(receipt.total)} · {receipt.saved ? 'Saved. No payment was taken (demo).' : 'Not saved (no database connected).'}</p>
+              <button type="button" className="back" onClick={() => setReceipt(null)}>Book more</button>
+            </div>
+          )}
         </div>
       </section>
 

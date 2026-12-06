@@ -336,7 +336,6 @@ export default function App() {
         </div>
         {open && <div className="grid grid-cols-2 gap-2 px-4 pb-4 lg:hidden" onClick={() => setOpen(false)}>{[...NAV, ...MORE].map(([h, l]) => <a key={l} href={`#/${h}`} className="rounded-lg bg-card px-3 py-2">{l}</a>)}</div>}
       </nav>
-      <div className="bg-hoop py-1 text-center text-xs font-bold text-ink">DEMO SITE · All data shown is sample data</div>
       <main>{page}</main>
       <footer className="mt-10 border-t border-white/10 py-8 text-center text-sm text-white/50">PBBF Connect (demo) · <a href="#/admin" className="underline">Admin</a> · Inspired by community sports sites; original branding.</footer>
       {regEvent && <Register event={regEvent} onClose={() => setReg(null)} />}

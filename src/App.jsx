@@ -5,6 +5,7 @@ import { Menu, X, Radio, Calendar, MapPin, Search, Phone, Mail, Trophy, ChevronR
 import 'leaflet/dist/leaflet.css'
 import { events, matches, teams, teamName as tn, demoLive, players, news, venues, contacts, faqs, gallery } from './data'
 import CalendarPage from './Calendar'
+import Contacts from './Contacts' 
 
 const NAV = [['', 'Home'], ['events', 'Events'], ['calendar', 'Calendar'], ['fixtures', 'Fixtures'], ['live', 'Live'], ['teams', 'Teams'], ['players', 'Players'], ['news', 'News'], ['map', 'Map'], ['contacts', 'Contacts']]
 const fmt = (d) => new Date(d).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' })
@@ -284,120 +285,7 @@ function MapPage() {
   )
 }
 
-function Contacts() {
-  const [q, setQ] = useState('')
-  const [role, setRole] = useState('All')
-  const [copied, setCopied] = useState(null)
-  const [bouncing, setBouncing] = useState(null)
 
-  const roles = ['All', ...new Set(contacts.map(c => c.role))]
-
-  const filtered = contacts.filter(c => 
-    (role === 'All' || c.role === role) && 
-    (c.name + c.role + c.email).toLowerCase().includes(q.toLowerCase())
-  )
-
-  const handleCopy = (email) => {
-    navigator.clipboard.writeText(email)
-    setCopied(email)
-    setBouncing(email)
-    setTimeout(() => setCopied(null), 2000)
-    setTimeout(() => setBouncing(null), 600)
-  }
-
-  return (
-    <Page title="">
-      {/* Hero Section */}
-      <div className="court relative -mx-4 -mt-10 mb-10 flex flex-col items-center justify-center overflow-hidden rounded-b-3xl px-4 py-20 text-center sm:mx-0 sm:rounded-3xl">
-        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm"></div>
-        <div className="relative z-10 space-y-4">
-          <Badge>Contact Directory</Badge>
-          <h1 className="font-display text-5xl uppercase tracking-wider text-white sm:text-7xl">
-            Get in <span className="text-hoop">Touch</span>
-          </h1>
-          <p className="mx-auto max-w-xl text-lg text-white/80">
-            Connect with the federation, event organizers, and media desks. 
-            Find the right person for the right job.
-          </p>
-        </div>
-      </div>
-
-      {/* Controls */}
-      <div className="mx-auto mb-8 max-w-4xl space-y-4">
-        <Search_ value={q} onChange={setQ} ph="Search by name, role, or email..." />
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-white/50 uppercase tracking-widest mr-2">Filter:</span>
-          {roles.map(r => (
-            <button 
-              key={r} 
-              onClick={() => setRole(r)} 
-              className={`rounded-full px-4 py-1.5 text-sm font-bold transition-all ${
-                role === r 
-                  ? 'bg-hoop text-ink shadow-[0_0_15px_rgba(255,106,19,0.5)] scale-105' 
-                  : 'bg-card text-white/70 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Contact Grid */}
-      <div className="mx-auto grid max-w-4xl gap-6 sm:grid-cols-2">
-        {filtered.map((c) => (
-          <div 
-            key={c.email} 
-            onClick={() => handleCopy(c.email)}
-            className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/5 bg-card p-6 transition-all duration-300 hover:-translate-y-1 hover:border-hoop/50 hover:shadow-[0_10px_30px_-10px_rgba(255,106,19,0.3)]"
-          >
-            {/* Decorative background circle */}
-            <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/5 transition-transform duration-500 group-hover:scale-150 group-hover:bg-hoop/10"></div>
-            
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-4">
-                <Badge>{c.role}</Badge>
-                {bouncing === c.email && (
-                  <span className="animate-bounce-ball text-2xl" role="img" aria-label="basketball">🏀</span>
-                )}
-              </div>
-              
-              <h3 className="text-xl font-bold text-white group-hover:text-hoop transition-colors">{c.name}</h3>
-              
-              <div className="mt-4 space-y-2 text-sm text-white/60">
-                <p className="flex items-center gap-2 group-hover:text-white/90">
-                  <Mail size={16} className="text-hoop" /> 
-                  {c.email}
-                </p>
-                <p className="flex items-center gap-2 group-hover:text-white/90">
-                  <Phone size={16} className="text-hoop" /> 
-                  {c.phone}
-                </p>
-              </div>
-
-              <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs font-bold uppercase tracking-wider text-white/40">
-                <span>Click to copy email</span>
-                <span className={`transition-colors ${copied === c.email ? 'text-green-400' : 'text-hoop'}`}>
-                  {copied === c.email ? 'Copied! ✔' : 'Copy'}
-                </span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Empty State */}
-      {filtered.length === 0 && (
-        <div className="mx-auto max-w-md py-20 text-center">
-          <div className="mb-4 text-6xl">🏀</div>
-          <h3 className="text-xl font-bold text-white">No contacts found</h3>
-          <p className="text-white/60">Try adjusting your search or filter to find who you're looking for.</p>
-          <button onClick={() => { setQ(''); setRole('All'); }} className="mt-4 text-hoop underline">Clear all filters</button>
-        </div>
-      )}
-    </Page>
-  )
-}
 
 const Admin = () => <Page title="Admin panel"><div className="rounded-2xl border border-dashed border-white/25 p-8 text-white/70">Placeholder. Event, match and news management will be added with Supabase authentication in a later stage.</div></Page>
 

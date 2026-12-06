@@ -5,9 +5,6 @@ import { Menu, X, Radio, Calendar, MapPin, Search, Phone, Mail, Trophy, ChevronR
 import 'leaflet/dist/leaflet.css'
 import { events, matches, teams, teamName as tn, demoLive, players, news, venues, contacts, faqs, gallery } from './data'
 import CalendarPage from './Calendar'
-import HomePage from './Home'
-import LiveFloater from './LiveFloater'
-import Admin from './Admin'
 
 const NAV = [['', 'Home'], ['events', 'Events'], ['calendar', 'Calendar'], ['fixtures', 'Fixtures'], ['teams', 'Teams'], ['news', 'News'], ['map', 'Map']]
 const MORE = [['live', 'Live'], ['players', 'Players'], ['contacts', 'Contacts']]
@@ -402,6 +399,8 @@ function Contacts() {
     </Page>
   )
 }
+
+const Admin = () => <Page title="Admin panel"><div className="rounded-2xl border border-dashed border-white/25 p-8 text-white/70">Placeholder. Event, match and news management will be added with Supabase authentication in a later stage.</div></Page>
 
 export default function App() {
   const [r0, r1] = useRoute()

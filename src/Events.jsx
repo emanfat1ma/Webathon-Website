@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Calendar, MapPin, Search } from 'lucide-react'
+import { Calendar, MapPin, Search, Bell } from 'lucide-react'
 import { events } from './data'
 import './Events.css'
 
@@ -43,8 +43,29 @@ function useCountdown(date) {
 const fmt = (d) => new Date(d).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' })
 const daysTo = (d) => Math.ceil((new Date(d) - Date.now()) / 86400000)
 
+// Build a Google Calendar "add event" link for a given event
+function googleCalendarLink(e) {
+  const start = new Date(e.date)
+  // Default duration 2 hours if no end time
+  const end = new Date(start.getTime() + 2 * 60 * 60 * 1000)
+
+  // Google expects UTC format: YYYYMMDDTHHmmssZ
+  const toGCal = (d) =>
+    d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `PBBF: ${e.name}`,
+    dates: `${toGCal(start)}/${toGCal(end)}`,
+    details: `${e.desc || 'Basketball event'} — Entry fee: ${e.fee || 'N/A'}`,
+    location: e.venue || 'Pakistan',
+  })
+
+  return `https://calendar.google.com/calendar/render?${params.toString()}`
+}
+
 /* ------------------------------ ticket card ------------------------------ */
-function Ticket({ e, onReg }) {
+function Ticket({ e, onRemind }) {
   const ref = useRef(null)
   const [seen, setSeen] = useState(false)
   const [shoot, setShoot] = useState(false)
@@ -72,11 +93,15 @@ function Ticket({ e, onReg }) {
   }
   const leave = (ev) => { ev.currentTarget.style.setProperty('--rx', '0deg'); ev.currentTarget.style.setProperty('--ry', '0deg') }
 
-  // ball arcs into the hoop, then the registration form opens
-  const register = () => {
+  // ball arcs into the hoop, then the Google Calendar opens
+  const remind = () => {
     if (shoot) return
     setShoot(true)
-    setTimeout(() => { setShoot(false); onReg() }, 700)
+    setTimeout(() => {
+      setShoot(false)
+      window.open(googleCalendarLink(e), '_blank', 'noopener,noreferrer')
+      onRemind?.(e)
+    }, 700)
   }
 
   return (
@@ -108,7 +133,10 @@ function Ticket({ e, onReg }) {
             <div className="ev-bc" aria-hidden="true" />
           </div>
           <div className="ev-acts">
-            <button className="ev-btn" onClick={register} disabled={shoot}>Register</button>
+            <button className="ev-btn" onClick={remind} disabled={shoot}>
+              <Bell size={14} style={{ marginRight: 6, verticalAlign: '-2px' }} />
+              Set reminder
+            </button>
             <a className="ev-btn ghost" href={`#/events/${e.id}`}>Details</a>
           </div>
         </div>
@@ -120,7 +148,7 @@ function Ticket({ e, onReg }) {
 }
 
 /* ------------------------------ page ------------------------------ */
-export default function Events({ reg }) {
+export default function Events() {
   const [q, setQ] = useState('')
   const [type, setType] = useState('All')
   const [order, setOrder] = useState('date')
@@ -154,14 +182,22 @@ export default function Events({ reg }) {
           <div>
             <span className="ev-tag">Demo data · Sample listings</span>
             <h1>Game <em>Day</em> Events</h1>
-            <p className="lede">Championships, leagues and tournaments across Pakistan. Pick a ticket, register your squad, and get ready for tip-off.</p>
+            <p className="lede">Championships, leagues and tournaments across Pakistan. Pick a ticket, set a reminder, and get ready for tip-off.</p>
             {next && (
               <>
                 <div className="ev-clock" role="timer" aria-label={`Countdown to ${next.name}`}>
                   <span className="lbl">Next tip-off · {next.name}</span>
                   {clock.map(([l, v]) => (<div className="cell" key={l}><b key={v}>{String(v).padStart(2, '0')}</b><small>{l}</small></div>))}
                 </div>
-                <div style={{ marginTop: 20 }}><button className="ev-btn" onClick={() => reg(next)}>Register for this one</button></div>
+                <div style={{ marginTop: 20 }}>
+                  <button
+                    className="ev-btn"
+                    onClick={() => window.open(googleCalendarLink(next), '_blank', 'noopener,noreferrer')}
+                  >
+                    <Bell size={14} style={{ marginRight: 6, verticalAlign: '-2px' }} />
+                    Set reminder for this one
+                  </button>
+                </div>
               </>
             )}
           </div>
@@ -203,7 +239,7 @@ export default function Events({ reg }) {
         </div>
 
         {list.length ? (
-          <div className="ev-grid">{list.map((e) => <Ticket key={e.id} e={e} onReg={() => reg(e)} />)}</div>
+          <div className="ev-grid">{list.map((e) => <Ticket key={e.id} e={e} />)}</div>
         ) : (
           <div className="ev-empty">
             <div className="ev-ballsm"><Ball size={62} /></div>

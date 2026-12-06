@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #070b16;
+  --color-navy: #0d1630;
+  --color-card: #121c3a;
+  --color-hoop: #ff6a13;
+  --font-display: "Impact", "Arial Narrow Bold", "Helvetica Neue", sans-serif;
+}
+
+body { background: var(--color-ink); color: #e8ecf8; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.leaflet-container { height: 100%; width: 100%; background: #0d1630; }
+.court { background:
+  radial-gradient(circle at 80% 30%, rgba(255,106,19,.35), transparent 45%),
+  repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 2px, transparent 2px 46px),
+  linear-gradient(135deg, #0d1630, #070b16); }

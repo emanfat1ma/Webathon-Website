@@ -4,8 +4,9 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } fro
 import { Menu, X, Radio, Calendar, MapPin, Search, Phone, Mail, Trophy, ChevronRight } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import { events, matches, teams, teamName as tn, demoLive, players, news, venues, contacts, faqs, gallery } from './data'
+import CalendarPage from './Calendar'
 
-const NAV = [['', 'Home'], ['events', 'Events'], ['fixtures', 'Fixtures'], ['live', 'Live'], ['teams', 'Teams'], ['players', 'Players'], ['news', 'News'], ['map', 'Map'], ['contacts', 'Contacts']]
+const NAV = [['', 'Home'], ['events', 'Events'], ['calendar', 'Calendar'], ['fixtures', 'Fixtures'], ['live', 'Live'], ['teams', 'Teams'], ['players', 'Players'], ['news', 'News'], ['map', 'Map'], ['contacts', 'Contacts']]
 const fmt = (d) => new Date(d).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' })
 const total = (q) => q.reduce((a, b) => a + b, 0)
 
@@ -407,6 +408,7 @@ export default function App() {
   let page
   if (r0 === 'events') page = r1 ? <EventDetail id={r1} reg={setReg} /> : <Events reg={setReg} />
   else if (r0 === 'fixtures') page = r1 ? <MatchDetail id={r1} /> : <Fixtures />
+  else if (r0 === 'calendar') page = <CalendarPage reg={setReg} />
   else if (r0 === 'live') page = <Live />
   else if (r0 === 'teams') page = <Teams />
   else if (r0 === 'players') page = <Players />

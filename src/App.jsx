@@ -14,8 +14,8 @@ import Fans from './Fans'
 import Live from './Live'
 import Events from './Events'
 
-const NAV = [['', 'Home'], ['events', 'Events'], ['fans', 'For fans'], ['teams', 'For teams'], ['explore', 'News & Map']]
-const MORE = [['live', 'Live'], ['players', 'Players'], ['contacts', 'Contacts']]
+const NAV = [['', 'Home'], ['events', 'Events'], ['fans', 'For fans'], ['teams', 'Teams']]
+const MORE = [['live', 'Live'],['contacts', 'Contacts'],['explore', 'News & Map']]
 const fmt = (d) => new Date(d).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' })
 const total = (q) => q.reduce((a, b) => a + b, 0)
 

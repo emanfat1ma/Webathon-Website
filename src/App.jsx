@@ -5,6 +5,8 @@ import { Menu, X, Radio, Calendar, MapPin, Search, Phone, Mail, Trophy, ChevronR
 import 'leaflet/dist/leaflet.css'
 import { events, matches, teams, teamName as tn, demoLive, players, news, venues, contacts, faqs, gallery } from './data'
 import CalendarPage from './Calendar'
+import HomePage from './Home'
+import LiveFloater from './LiveFloater'
 import Admin from './Admin'
 
 const NAV = [['', 'Home'], ['events', 'Events'], ['calendar', 'Calendar'], ['fixtures', 'Fixtures'], ['teams', 'Teams'], ['news', 'News'], ['map', 'Map']]
@@ -416,7 +418,7 @@ export default function App() {
   else if (r0 === 'map') page = <MapPage />
   else if (r0 === 'contacts') page = <Contacts />
   else if (r0 === 'admin') page = <Admin />
-  else page = <Home reg={setReg} />
+  else page = <HomePage reg={setReg} />
   return (
     <div className="min-h-screen">
       <nav className="sticky top-0 z-40 border-b border-white/10 bg-ink/90 backdrop-blur">

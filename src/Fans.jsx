@@ -1,0 +1,335 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import './Fans.css'
+
+const fmtRs = (n) => 'Rs ' + n.toLocaleString('en-US')
+const TARGET = new Date('2027-02-20T13:00:00+05:00').getTime()
+
+const TIERS = [
+  { n: 'General', p: 500, gate: 'B', c: '#2f4a8f', d: 'Upper bowl' },
+  { n: 'Courtside', p: 2000, gate: 'A', c: '#ff9a5c', d: 'Behind the baseline' },
+  { n: 'VIP lounge', p: 5000, gate: 'V', c: '#7a3ff0', d: 'Lounge + food' },
+]
+const VIEWS = { 0: [[20, 75, 200, 150], [180, 75, 200, 150]], 1: [[80, 60, 240, 180]], 2: [[120, 0, 160, 120]] }
+const RESULTS = [['Wapda', 78, 'Navy', 71], ['KP Falcons', 64, 'Punjab Lions', 69], ['Army', 82, 'HEC', 75], ['Sindh Hawks', 90, 'Quetta Rising', 88], ['Islamabad United', 71, 'Karachi Kings', 66]]
+const MATCHES = [
+  { id: 1, name: 'Sindh Hawks vs KP Falcons', when: 'Sat 20 Feb · 4:30 PM', cta: 'From Rs 500' },
+  { id: 2, name: 'Islamabad United vs Quetta Rising', when: 'Fri 12 Mar · 12:00 PM', cta: 'From Rs 500' },
+  { id: 3, name: '3x3 Open Street Series', when: 'Sat 1 May · Peshawar', cta: 'Reserve free spot' },
+]
+
+const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x) }
+const SEATS = (() => {
+  const out = []; let k = 0
+  const add = (z, x, y, row, seat) => out.push({ z, x, y, row, seat, k: k++, taken: hash(k + 3) < 0.18, id: `${z}-${row}-${seat}` })
+  let s = 1
+  for (let x = 118; x <= 282; x += 12, s++) { add(1, x, 81.5, 'A', s); add(1, x, 87.5, 'B', s); add(1, x, 212.5, 'C', s); add(1, x, 218.5, 'D', s) }
+  s = 1
+  for (let y = 102; y <= 198; y += 12, s++) { add(1, 115, y, 'E', s); add(1, 121, y, 'F', s); add(1, 279, y, 'G', s); add(1, 285, y, 'H', s) }
+  for (let side = 0; side < 2; side++) {
+    let r = 1
+    for (let y = 64; y <= 238; y += 11, r++) {
+      s = 1
+      for (let x = side ? 316 : 50; side ? x <= 350 : x <= 88; x += 11, s++) add(0, x, y, 'R' + r, s + (side ? 20 : 0))
+    }
+  }
+  let r = 1
+  for (let y = 19; y <= 45; y += 11, r++) { s = 1; for (let x = 146; x <= 254; x += 12, s++) add(2, x, y, 'V' + r, s) }
+  return out
+})()
+
+export default function Fans() {
+  const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [q, setQ] = useState([1, 0, 0])
+  const [picks, setPicks] = useState([[], [], []])
+  const [active, setActive] = useState(0)
+  const [orderNo, setOrderNo] = useState(123)
+  const [status, setStatus] = useState({ m: '', err: false })
+  const [buying, setBuying] = useState('idle') // idle | processing | tearing
+  const [pop, setPop] = useState(0)
+  const [now, setNow] = useState(Date.now())
+  const [zone, setZone] = useState(-1) // zone whose seats are mounted
+  const [zoomed, setZoomed] = useState(false)
+  const [vb, setVb] = useState([0, 0, 400, 300])
+  const [reminders, setReminders] = useState({})
+  const [email, setEmail] = useState('')
+  const [nmsg, setNmsg] = useState('')
+  const [drawn, setDrawn] = useState(false)
+  const vbRef = useRef([0, 0, 400, 300]), raf = useRef(0), timers = useRef([])
+  const mapRef = useRef(null), tkRef = useRef(null), courtRef = useRef(null), cvRef = useRef(null)
+  const parts = useRef([]), cfRaf = useRef(0)
+
+  const count = q.reduce((a, b) => a + b, 0)
+  const total = q.reduce((a, n, i) => a + n * TIERS[i].p, 0)
+
+  /* countdown */
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+  const s = Math.max(0, Math.floor((TARGET - now) / 1000))
+  const clock = [['Days', Math.floor(s / 86400)], ['Hrs', Math.floor(s % 86400 / 3600)], ['Min', Math.floor(s % 3600 / 60)], ['Sec', s % 60]]
+
+  /* court draws when scrolled into view */
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) { setDrawn(true); return }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setDrawn(true); io.disconnect() } }, { threshold: 0.3 })
+    courtRef.current && io.observe(courtRef.current)
+    return () => io.disconnect()
+  }, [])
+
+  useEffect(() => () => { cancelAnimationFrame(raf.current); cancelAnimationFrame(cfRaf.current); timers.current.forEach(clearTimeout) }, [])
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.current.push(t); return t }
+
+  /* confetti */
+  const burst = () => {
+    if (reduce || !cvRef.current) return
+    const cv = cvRef.current, cx = cv.getContext('2d'), k = devicePixelRatio || 1
+    cv.width = innerWidth * k; cv.height = innerHeight * k
+    const cols = ['#ff6a13', '#ff9a5c', '#ffffff', '#7a3ff0', '#2f4a8f']
+    for (let i = 0; i < 140; i++) parts.current.push({ x: innerWidth / 2, y: innerHeight * 0.45, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 14 - 4, r: Math.random() * 6 + 3, c: cols[i % 5], a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4, life: 1 })
+    const loop = () => {
+      cx.clearRect(0, 0, cv.width, cv.height)
+      parts.current = parts.current.filter((p) => p.life > 0)
+      parts.current.forEach((p) => {
+        p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.a += p.va; p.life -= 0.008
+        cx.save(); cx.translate(p.x * k, p.y * k); cx.rotate(p.a); cx.globalAlpha = Math.max(0, p.life); cx.fillStyle = p.c
+        cx.fillRect(-p.r * k, -p.r * k / 2, p.r * 2 * k, p.r * k); cx.restore()
+      })
+      if (parts.current.length) cfRaf.current = requestAnimationFrame(loop); else cx.clearRect(0, 0, cv.width, cv.height)
+    }
+    cancelAnimationFrame(cfRaf.current); loop()
+  }
+
+  /* tilt */
+  const tiltMove = (e) => {
+    if (reduce || buying === 'tearing' || !tkRef.current) return
+    const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5
+    tkRef.current.style.animation = 'none'
+    tkRef.current.style.transform = `rotateY(${x * 26}deg) rotateX(${-y * 18}deg)`
+  }
+  const tiltLeave = () => { if (tkRef.current) { tkRef.current.style.animation = ''; tkRef.current.style.transform = '' } }
+  const cardMove = (e) => {
+    if (reduce) return
+    const c = e.currentTarget, r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
+    c.style.transform = `perspective(700px) rotateY(${(x - 0.5) * 14}deg) rotateX(${(0.5 - y) * 10}deg) translateY(-4px)`
+    c.style.setProperty('--mx', x * 100 + '%'); c.style.setProperty('--my', y * 100 + '%')
+  }
+  const cardLeave = (e) => { e.currentTarget.style.transform = '' }
+
+  /* seat map zoom */
+  const tween = (to) => {
+    cancelAnimationFrame(raf.current)
+    if (reduce) { vbRef.current = to; setVb(to); return }
+    const from = vbRef.current, t0 = performance.now()
+    const f = (t) => {
+      const p = Math.min(1, (t - t0) / 650), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2
+      const v = from.map((n, i) => n + (to[i] - n) * e)
+      vbRef.current = v; setVb(v)
+      if (p < 1) raf.current = requestAnimationFrame(f)
+    }
+    raf.current = requestAnimationFrame(f)
+  }
+  const zoomTo = (z, e) => {
+    let v = VIEWS[z][0]
+    if (z === 0 && e && mapRef.current) { const r = mapRef.current.getBoundingClientRect(); v = (e.clientX - r.left) / r.width > 0.5 ? VIEWS[0][1] : VIEWS[0][0] }
+    setZone(z); setActive(z); setZoomed(true); tween(v); setPop((p) => p + 1)
+  }
+  const unzoom = () => { setZoomed(false); tween([0, 0, 400, 300]); later(() => setZone(-1), reduce ? 0 : 400) }
+  useEffect(() => {
+    const f = (e) => { if (e.key === 'Escape' && zoomed) unzoom() }
+    addEventListener('keydown', f); return () => removeEventListener('keydown', f)
+  })
+
+  const pickSeat = (d) => {
+    if (d.taken) return
+    const cur = picks[d.z], has = cur.includes(d.id)
+    if (!has && cur.length >= 10) return
+    const next = has ? cur.filter((x) => x !== d.id) : [...cur, d.id]
+    setPicks(picks.map((p, i) => (i === d.z ? next : p)))
+    setQ(q.map((n, i) => (i === d.z ? next.length : n)))
+    setActive(d.z); setStatus({ m: '', err: false }); setPop((p) => p + 1)
+  }
+  const step = (i, dir) => {
+    setQ(q.map((n, j) => (j === i ? Math.max(0, Math.min(10, n + dir)) : n)))
+    setPicks(picks.map((p, j) => (j === i ? [] : p)))
+    setActive(i); setStatus({ m: '', err: false }); setPop((p) => p + 1)
+  }
+
+  const buy = () => {
+    if (!total) { setStatus({ m: 'Add at least one ticket first.', err: true }); return }
+    setBuying('processing')
+    later(() => {
+      setBuying('tearing'); burst()
+      setStatus({ m: `Demo order confirmed for ${fmtRs(total)}. No payment was taken.`, err: false })
+      later(() => { setBuying('idle'); setOrderNo((n) => n + 1); setQ([1, 0, 0]); setPicks([[], [], []]); setPop((p) => p + 1) }, 2600)
+    }, 700)
+  }
+
+  const subscribe = (e) => {
+    e.preventDefault()
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setNmsg('Enter an email like name@example.com.'); return }
+    setNmsg('Subscribed (demo). Nothing was sent.'); setEmail(''); burst()
+  }
+
+  const zoneSeats = useMemo(() => SEATS.filter((d) => d.z === zone), [zone])
+  const zoneN = zone >= 0 ? picks[zone].length : 0
+  const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+
+  return (
+    <div className="fans">
+      <canvas ref={cvRef} className="fans-cf" />
+
+      <header className="f-hero">
+        <div className="f-wrap">
+          <span className="f-tag">Demo data · Sample prices</span>
+          <h1>For <em>fans</em></h1>
+          <div className="f-chips">
+            {[['tickets', 'Tickets'], ['seats', 'Seat map'], ['matches', 'More matches'], ['venue', 'Venue'], ['news', 'Newsletter']].map(([id, l], i) => (
+              <button key={id} className={`f-chip ${i === 0 ? 'on' : ''}`} onClick={(e) => { e.currentTarget.parentNode.querySelectorAll('.f-chip').forEach((c) => c.classList.toggle('on', c === e.currentTarget)); go(id) }}>{l}</button>
+            ))}
+          </div>
+          <div className="f-clock">
+            <div className="lbl">Tip-off · Wapda vs Army · 20 Feb 2027, 1:00 PM</div>
+            {clock.map(([l, v]) => <div className="cell" key={l}><b key={v} className="flip">{String(v).padStart(2, '0')}</b><small>{l}</small></div>)}
+          </div>
+        </div>
+      </header>
+
+      <div className="f-ticker" aria-label="Recent results"><div className="tr">
+        {[0, 1].map((n) => (
+          <span key={n} className="grp">
+            {n === 0 && <span className="live">Demo results</span>}
+            {n === 1 && <span className="live">Demo results</span>}
+            {RESULTS.map((r) => <span key={r[0] + n}>{r[0]}<b>{r[1]} - {r[3]}</b>{r[2]}</span>)}
+          </span>
+        ))}
+      </div></div>
+
+      <section className="f-wrap f-main" id="tickets">
+        <div className="f-stage" onMouseMove={tiltMove} onMouseLeave={tiltLeave}>
+          <div ref={tkRef} className={`tk ${buying === 'tearing' ? 'tear' : 'idle'}`}>
+            <div className="tb">
+              <div className="main-part">
+                <svg viewBox="0 0 260 260" role="img" aria-label="Basketball"><defs><radialGradient id="fg" cx=".4" cy=".35" r=".75"><stop offset="0" stopColor="#ff8a3d" /><stop offset=".6" stopColor="#e85d10" /><stop offset="1" stopColor="#9a3a0c" /></radialGradient></defs><circle cx="130" cy="130" r="122" fill="url(#fg)" /><g fill="none" stroke="#1a0f08" strokeWidth="6"><path d="M130 8V252M8 130H252" /><path d="M40 40Q130 130 40 220M220 40Q130 130 220 220" /></g></svg>
+                <h2>National<br />Championship</h2><div className="rule" />
+                <div className="vs">
+                  <div className="t">Wapda<i>VS</i>Army</div><div className="sep" />
+                  <div className="dt"><div className="o">20 Feb</div><div className="y">2027</div></div>
+                  <div className="pricebox"><small>Price</small><b>{fmtRs(TIERS[active].p)}</b></div>
+                </div>
+                <p>Demo Indoor Arena, Islamabad · Gates 12:30 PM</p>
+              </div>
+              <div className="perf" /><div className="nt a" /><div className="nt b" />
+              <div className="stub">
+                <h2>Admit {count || 1}</h2>
+                <div><div className="k">Ticket no.</div><div key={pop} className="num pop">{String(orderNo).padStart(6, '0')}</div></div>
+                <div className="gate"><div className="g"><b>{TIERS[active].gate}</b><span className="k">Gate</span></div><div className="bc" /></div>
+              </div>
+              <div className="sheen" />
+            </div>
+          </div>
+        </div>
+
+        <div className="f-pn">
+          <span className="f-tag">Featured match</span>
+          <h2>Wapda <span>vs</span> Army</h2>
+          <p className="sub">Sat 20 Feb 2027 · Demo Indoor Arena, Islamabad</p>
+          {TIERS.map((t, i) => (
+            <div key={t.n} className={`row ${active === i ? 'sel' : ''}`} onClick={() => setActive(i)}>
+              <span className="nm">{t.n}<small>{t.d}</small></span>
+              <div className="qty"><b>{fmtRs(t.p)}</b>
+                <button aria-label={`Fewer ${t.n}`} onClick={(e) => { e.stopPropagation(); step(i, -1) }}>-</button>
+                <output>{q[i]}</output>
+                <button aria-label={`More ${t.n}`} onClick={(e) => { e.stopPropagation(); step(i, 1) }}>+</button>
+              </div>
+            </div>
+          ))}
+          <div className="total"><h3>Total {fmtRs(total)}</h3><button className="f-btn" disabled={buying !== 'idle'} onClick={buy}>{buying === 'processing' ? 'Processing…' : buying === 'tearing' ? 'Done ✓' : 'Buy tickets (demo)'}</button></div>
+          <p className={`status ${status.err ? 'err' : ''}`} role="status">{status.m}</p>
+        </div>
+      </section>
+
+      <section className="f-wrap f-sec" id="seats">
+        <h2 className="sh2">Pick your seat zone</h2>
+        <div className="seatgrid">
+          <div className="mapbox">
+            <div className="mapbar">
+              <span>{zoomed && zone >= 0 ? `${TIERS[zone].n} · ${fmtRs(TIERS[zone].p)} each · ${zoneN ? `${zoneN} seat${zoneN > 1 ? 's' : ''} picked` : 'Tap seats to pick them'}` : 'Tap a zone to zoom in, then pick seats.'}</span>
+              {zoomed && <button className="back" onClick={unzoom}>Back to map</button>}
+            </div>
+            <svg ref={mapRef} className={zoomed ? 'zoomed' : ''} viewBox={vb.map((n) => n.toFixed(2)).join(' ')} role="group" aria-label="Arena seat map">
+              <rect x="130" y="95" width="140" height="110" rx="10" fill="#1b2a52" />
+              <path d="M200 95v110M130 150h140" stroke="#ffffff33" strokeWidth="1.5" fill="none" />
+              <circle cx="200" cy="150" r="20" fill="none" stroke="#ffffff33" strokeWidth="1.5" />
+              <rect className={`seat ${active === 1 ? 'on' : ''}`} x="112" y="78" width="176" height="144" rx="18" fill="none" stroke="#ff9a5c" strokeWidth="14" tabIndex={0} role="button" aria-label="Courtside zone" onClick={(e) => zoomTo(1, e)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), zoomTo(1))} />
+              <path className={`seat ${active === 0 ? 'on' : ''}`} fillRule="evenodd" fill="#2f4a8f" tabIndex={0} role="button" aria-label="General zone" onClick={(e) => zoomTo(0, e)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), zoomTo(0))} d="M64 52h272a24 24 0 0 1 24 24v148a24 24 0 0 1-24 24H64a24 24 0 0 1-24-24V76a24 24 0 0 1 24-24zM114 64a16 16 0 0 0-16 16v140a16 16 0 0 0 16 16h172a16 16 0 0 0 16-16V80a16 16 0 0 0-16-16z" />
+              <rect className={`seat ${active === 2 ? 'on' : ''}`} x="140" y="14" width="120" height="34" rx="8" fill="#7a3ff0" tabIndex={0} role="button" aria-label="VIP lounge" onClick={(e) => zoomTo(2, e)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), zoomTo(2))} />
+              <text className="zl" x="200" y="36" textAnchor="middle" fill="#fff" fontSize="14" letterSpacing="2">VIP LOUNGE</text>
+              <text className="zl" x="200" y="152" textAnchor="middle" fill="#ffffff66" fontSize="11" letterSpacing="3">COURT</text>
+              <text className="zl" x="200" y="278" textAnchor="middle" fill="#ffffff88" fontSize="12" letterSpacing="3">GENERAL</text>
+              {zoneSeats.map((d) => (
+                <circle key={d.id} className={`st ${d.taken ? 'taken' : ''} ${picks[d.z].includes(d.id) ? 'pick' : ''}`} cx={d.x} cy={d.y} r="3.6" style={{ animationDelay: Math.min(d.k * 3, 500) + 'ms' }} onClick={() => pickSeat(d)}>
+                  <title>{`${TIERS[d.z].n} · Row ${d.row} · Seat ${d.seat}${d.taken ? ' (taken)' : ''}`}</title>
+                </circle>
+              ))}
+            </svg>
+          </div>
+          <div className="legend">
+            {TIERS.map((t, i) => (
+              <button key={t.n} type="button" className={`it ${active === i ? 'on' : ''}`} onClick={(e) => zoomTo(i, null)}>
+                <span className="sw" style={{ background: t.c }} />
+                <span><b>{t.n} · {fmtRs(t.p)}</b><small>{t.d} · Gate {t.gate}</small></span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="f-wrap f-sec" id="matches">
+        <h2 className="sh2">More matches on sale</h2>
+        <div className="cards">
+          {MATCHES.map((m) => (
+            <div className="cd" key={m.id} onMouseMove={cardMove} onMouseLeave={cardLeave}>
+              <b>{m.name}</b><p>{m.when}</p>
+              <div className="acts">
+                <button className="f-btn">{m.cta}</button>
+                <button className="bell" aria-pressed={!!reminders[m.id]} onClick={() => setReminders({ ...reminders, [m.id]: !reminders[m.id] })}>{reminders[m.id] ? 'Reminder set ✓' : 'Remind me'}</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="f-wrap f-sec" id="venue">
+        <h2 className="sh2">Find your way in</h2>
+        <div ref={courtRef} className={`court ${drawn ? 'draw' : ''}`}>
+          <svg viewBox="0 0 400 220" aria-label="Basketball court drawing">
+            <rect x="5" y="5" width="390" height="210" rx="6" style={{ '--len': 1200 }} />
+            <line x1="200" y1="5" x2="200" y2="215" style={{ '--len': 220 }} />
+            <circle cx="200" cy="110" r="30" style={{ '--len': 200 }} />
+            <rect x="5" y="70" width="80" height="80" style={{ '--len': 330 }} />
+            <rect x="315" y="70" width="80" height="80" style={{ '--len': 330 }} />
+            <path d="M5 30a110 110 0 0 1 0 160" style={{ '--len': 300 }} transform="translate(40,0)" />
+            <path d="M395 30a110 110 0 0 0 0 160" style={{ '--len': 300 }} transform="translate(-40,0)" />
+            <circle className="ball2" cx="60" cy="110" r="7" />
+          </svg>
+          <dl>
+            <dt>Venue</dt><dd>Demo Indoor Arena, Islamabad</dd>
+            <dt>Gates open</dt><dd>12:30 PM</dd>
+            <dt>Gate A</dt><dd>Courtside, VIP</dd>
+            <dt>Gate B</dt><dd>General</dd>
+            <dt>Bring</dt><dd>Phone with your ticket QR</dd>
+          </dl>
+        </div>
+      </section>
+
+      <section className="f-wrap" id="news">
+        <div className="f-news">
+          <div><h2>Fan newsletter</h2><p>Ticket drops, reminders and results.</p></div>
+          <form onSubmit={subscribe} noValidate>
+            <input type="email" id="fans-email" aria-label="Email" placeholder="Your email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <button className="f-btn" type="submit">Subscribe</button>
+            <div className="msg" role="status">{nmsg}</div>
+          </form>
+        </div>
+      </section>
+    </div>
+  )
+}

@@ -9,8 +9,9 @@ import HomePage from './Home'
 import LiveFloater from './LiveFloater'      // ← new
 
 import Contacts from './Contacts'
+import Fans from './Fans'
 
-const NAV = [['', 'Home'], ['events', 'Events'], ['calendar', 'Calendar'], ['fixtures', 'Fixtures'], ['teams', 'Teams'], ['news', 'News'], ['map', 'Map']]
+const NAV = [['', 'Home'], ['events', 'Events'], ['calendar', 'Calendar'], ['fans', 'For fans'], ['fixtures', 'Fixtures'], ['teams', 'Teams'], ['news', 'News'], ['map', 'Map']]
 const MORE = [['live', 'Live'], ['players', 'Players'], ['contacts', 'Contacts']]
 const fmt = (d) => new Date(d).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' })
 const total = (q) => q.reduce((a, b) => a + b, 0)
@@ -301,6 +302,7 @@ export default function App() {
   if (r0 === 'events') page = r1 ? <EventDetail id={r1} reg={setReg} /> : <Events reg={setReg} />
   else if (r0 === 'fixtures') page = r1 ? <MatchDetail id={r1} /> : <Fixtures />
   else if (r0 === 'calendar') page = <CalendarPage reg={setReg} />
+  else if (r0 === 'fans') page = <Fans />
   else if (r0 === 'live') page = <Live />
   else if (r0 === 'teams') page = <Teams />
   else if (r0 === 'players') page = <Players />

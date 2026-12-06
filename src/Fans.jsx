@@ -1,27 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
+import { events, matches, teamName } from './data'
 import './Fans.css'
 
 const fmtRs = (n) => 'Rs ' + n.toLocaleString('en-US')
-const TARGET = new Date('2027-02-20T13:00:00+05:00').getTime()
-
 const TIERS = [
   { n: 'General', p: 500, gate: 'B', c: '#2f4a8f', d: 'Upper bowl' },
   { n: 'Courtside', p: 2000, gate: 'A', c: '#ff9a5c', d: 'Behind the baseline' },
   { n: 'VIP lounge', p: 5000, gate: 'V', c: '#7a3ff0', d: 'Lounge + food' },
 ]
 const VIEWS = { 0: [[20, 75, 200, 150], [180, 75, 200, 150]], 1: [[80, 60, 240, 180]], 2: [[120, 0, 160, 120]] }
-const RESULTS = [['Wapda', 78, 'Navy', 71], ['KP Falcons', 64, 'Punjab Lions', 69], ['Army', 82, 'HEC', 75], ['Sindh Hawks', 90, 'Quetta Rising', 88], ['Islamabad United', 71, 'Karachi Kings', 66]]
-const MATCHES = [
-  { id: 1, name: 'Sindh Hawks vs KP Falcons', when: 'Sat 20 Feb · 4:30 PM', cta: 'From Rs 500' },
-  { id: 2, name: 'Islamabad United vs Quetta Rising', when: 'Fri 12 Mar · 12:00 PM', cta: 'From Rs 500' },
-  { id: 3, name: '3x3 Open Street Series', when: 'Sat 1 May · Peshawar', cta: 'Reserve free spot' },
-]
-
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const dkey = (d) => { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}` }
+const fmtDT = (d) => new Date(d).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' })
+const seedOf = (id) => String(id).split('').reduce((a, c) => a + c.charCodeAt(0), 0)
 const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x) }
 const SEATS = (() => {
   const out = []; let k = 0
-  const add = (z, x, y, row, seat) => out.push({ z, x, y, row, seat, k: k++, taken: hash(k + 3) < 0.18, id: `${z}-${row}-${seat}` })
+  const add = (z, x, y, row, seat) => out.push({ z, x, y, row, seat, k: k++, id: `${z}-${row}-${seat}` })
   let s = 1
   for (let x = 118; x <= 282; x += 12, s++) { add(1, x, 81.5, 'A', s); add(1, x, 87.5, 'B', s); add(1, x, 212.5, 'C', s); add(1, x, 218.5, 'D', s) }
   s = 1
@@ -38,7 +34,11 @@ const SEATS = (() => {
   return out
 })()
 
-export default function Fans() {
+function Booking({ ev }) {
+  const matchKey = `${ev.id} · ${ev.name}`
+  const seed = seedOf(ev.id)
+  const TARGET = new Date(ev.date).getTime()
+  const [dbTaken, setDbTaken] = useState(() => new Set())
   const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
   const [q, setQ] = useState([1, 0, 0])
   const [picks, setPicks] = useState([[], [], []])
@@ -62,6 +62,14 @@ export default function Fans() {
   const vbRef = useRef([0, 0, 400, 300]), raf = useRef(0), timers = useRef([])
   const mapRef = useRef(null), tkRef = useRef(null), courtRef = useRef(null), cvRef = useRef(null)
   const parts = useRef([]), cfRaf = useRef(0)
+
+  const loadTaken = async () => {
+    if (!supabase) return
+    const { data } = await supabase.rpc('taken_seats', { p_match: matchKey })
+    if (data) setDbTaken(new Set(data.map((r) => (typeof r === 'string' ? r : r.seat))))
+  }
+  useEffect(() => { loadTaken() }, [])
+  const isTaken = (d) => hash(d.k + 3 + seed) < 0.12 || dbTaken.has(d.id)
 
   const count = q.reduce((a, b) => a + b, 0)
   const total = q.reduce((a, n, i) => a + n * TIERS[i].p, 0)
@@ -143,7 +151,7 @@ export default function Fans() {
   })
 
   const pickSeat = (d) => {
-    if (d.taken) return
+    if (isTaken(d)) return
     const cur = picks[d.z], has = cur.includes(d.id)
     if (!has && cur.length >= 10) return
     const next = has ? cur.filter((x) => x !== d.id) : [...cur, d.id]
@@ -176,13 +184,13 @@ export default function Fans() {
     let no = null
     if (supabase) {
       const { data, error } = await supabase.rpc('place_ticket_order', {
-        p_match: 'Wapda vs Army · 20 Feb 2027', p_tickets: tickets, p_total: total,
+        p_match: matchKey, p_tickets: tickets, p_total: total,
         p_name: form.name.trim(), p_email: form.email.trim().toLowerCase(), p_phone: form.phone.trim(), p_payment: form.pay,
       })
-      if (error) { setBuying('idle'); setErrs({ form: 'Could not save your order: ' + error.message }); return }
+      if (error) { setBuying('idle'); setErrs({ form: 'Could not save your order: ' + error.message }); loadTaken(); return }
       no = data
     } else await new Promise((r) => setTimeout(r, 700))
-    setCheckout(false)
+    setCheckout(false); loadTaken()
     if (no != null) setOrderNo(Number(no))
     setReceipt({ no, total, count, tickets, name: form.name.trim(), email: form.email.trim(), saved: no != null })
     setBuying('tearing'); burst()
@@ -208,7 +216,7 @@ export default function Fans() {
           <form className="f-dialog" role="dialog" aria-modal="true" aria-labelledby="f-co-t" onClick={(e) => e.stopPropagation()} onSubmit={placeOrder} noValidate>
             <div className="hd"><h2 id="f-co-t">Checkout</h2><button type="button" className="x" aria-label="Close checkout" onClick={() => buying === 'idle' && setCheckout(false)}>×</button></div>
             <div className="sum">
-              <span className="f-tag">Wapda vs Army · 20 Feb 2027</span>
+              <span className="f-tag">{ev.name} · {fmtDT(ev.date)}</span>
               {q.map((n, i) => n > 0 && (
                 <div className="ln" key={TIERS[i].n}><span>{n} × {TIERS[i].n}{picks[i].length ? <small>Seats {picks[i].map((x) => x.split('-').slice(1).join('')).join(', ')}</small> : <small>Best available</small>}</span><b>{fmtRs(n * TIERS[i].p)}</b></div>
               ))}
@@ -237,29 +245,22 @@ export default function Fans() {
 
       <header className="f-hero">
         <div className="f-wrap">
-          <span className="f-tag">Demo data · Sample prices</span>
-          <h1>For <em>fans</em></h1>
+          <a className="f-back" href="#/fans">← All events</a>
+          <Steps n={receipt ? 4 : checkout ? 3 : 2} />
+          <span className="f-tag">{ev.type} · Demo data, sample prices</span>
+          <h1>{ev.name}</h1>
+          <p className="f-sub">{fmtDT(ev.date)} · {ev.venue}{ev.city ? `, ${ev.city}` : ''}</p>
           <div className="f-chips">
-            {[['tickets', 'Tickets'], ['seats', 'Seat map'], ['matches', 'More matches'], ['venue', 'Venue'], ['news', 'Newsletter']].map(([id, l], i) => (
+            {[['tickets', 'Tickets'], ['seats', 'Seat map'], ['matches', 'Other events'], ['venue', 'Venue']].map(([id, l], i) => (
               <button key={id} className={`f-chip ${i === 0 ? 'on' : ''}`} onClick={(e) => { e.currentTarget.parentNode.querySelectorAll('.f-chip').forEach((c) => c.classList.toggle('on', c === e.currentTarget)); go(id) }}>{l}</button>
             ))}
           </div>
           <div className="f-clock">
-            <div className="lbl">Tip-off · Wapda vs Army · 20 Feb 2027, 1:00 PM</div>
+            <div className="lbl">Starts in</div>
             {clock.map(([l, v]) => <div className="cell" key={l}><b key={v} className="flip">{String(v).padStart(2, '0')}</b><small>{l}</small></div>)}
           </div>
         </div>
       </header>
-
-      <div className="f-ticker" aria-label="Recent results"><div className="tr">
-        {[0, 1].map((n) => (
-          <span key={n} className="grp">
-            {n === 0 && <span className="live">Demo results</span>}
-            {n === 1 && <span className="live">Demo results</span>}
-            {RESULTS.map((r) => <span key={r[0] + n}>{r[0]}<b>{r[1]} - {r[3]}</b>{r[2]}</span>)}
-          </span>
-        ))}
-      </div></div>
 
       <section className="f-wrap f-main" id="tickets">
         <div className="f-stage" onMouseMove={tiltMove} onMouseLeave={tiltLeave}>
@@ -267,13 +268,12 @@ export default function Fans() {
             <div className="tb">
               <div className="main-part">
                 <svg viewBox="0 0 260 260" role="img" aria-label="Basketball"><defs><radialGradient id="fg" cx=".4" cy=".35" r=".75"><stop offset="0" stopColor="#ff8a3d" /><stop offset=".6" stopColor="#e85d10" /><stop offset="1" stopColor="#9a3a0c" /></radialGradient></defs><circle cx="130" cy="130" r="122" fill="url(#fg)" /><g fill="none" stroke="#1a0f08" strokeWidth="6"><path d="M130 8V252M8 130H252" /><path d="M40 40Q130 130 40 220M220 40Q130 130 220 220" /></g></svg>
-                <h2>National<br />Championship</h2><div className="rule" />
+                <h2 className="clamp">{ev.name}</h2><div className="rule" />
                 <div className="vs">
-                  <div className="t">Wapda<i>VS</i>Army</div><div className="sep" />
-                  <div className="dt"><div className="o">20 Feb</div><div className="y">2027</div></div>
+                  <div className="dt"><div className="o">{new Date(ev.date).toLocaleDateString('en-PK', { day: 'numeric', month: 'short' })}</div><div className="y">{new Date(ev.date).getFullYear()}</div></div><div className="sep" />
                   <div className="pricebox"><small>Price</small><b>{fmtRs(TIERS[active].p)}</b></div>
                 </div>
-                <p>Demo Indoor Arena, Islamabad · Gates 12:30 PM</p>
+                <p>{ev.venue}{ev.city ? `, ${ev.city}` : ''} · {new Date(ev.date).toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' })}</p>
               </div>
               <div className="perf" /><div className="nt a" /><div className="nt b" />
               <div className="stub">
@@ -287,9 +287,9 @@ export default function Fans() {
         </div>
 
         <div className="f-pn">
-          <span className="f-tag">Featured match</span>
-          <h2>Wapda <span>vs</span> Army</h2>
-          <p className="sub">Sat 20 Feb 2027 · Demo Indoor Arena, Islamabad</p>
+          <span className="f-tag">{ev.type}</span>
+          <h2>{ev.name}</h2>
+          <p className="sub">{fmtDT(ev.date)} · {ev.venue}</p>
           {TIERS.map((t, i) => (
             <div key={t.n} className={`row ${active === i ? 'sel' : ''}`} onClick={() => setActive(i)}>
               <span className="nm">{t.n}<small>{t.d}</small></span>
@@ -333,8 +333,8 @@ export default function Fans() {
               <text className="zl" x="200" y="152" textAnchor="middle" fill="#ffffff66" fontSize="11" letterSpacing="3">COURT</text>
               <text className="zl" x="200" y="278" textAnchor="middle" fill="#ffffff88" fontSize="12" letterSpacing="3">GENERAL</text>
               {zoneSeats.map((d) => (
-                <circle key={d.id} className={`st ${d.taken ? 'taken' : ''} ${picks[d.z].includes(d.id) ? 'pick' : ''}`} cx={d.x} cy={d.y} r="3.6" style={{ animationDelay: Math.min(d.k * 3, 500) + 'ms' }} onClick={() => pickSeat(d)}>
-                  <title>{`${TIERS[d.z].n} · Row ${d.row} · Seat ${d.seat}${d.taken ? ' (taken)' : ''}`}</title>
+                <circle key={d.id} className={`st ${isTaken(d) ? 'taken' : ''} ${picks[d.z].includes(d.id) ? 'pick' : ''}`} cx={d.x} cy={d.y} r="3.6" style={{ animationDelay: Math.min(d.k * 3, 500) + 'ms' }} onClick={() => pickSeat(d)}>
+                  <title>{`${TIERS[d.z].n} · Row ${d.row} · Seat ${d.seat}${isTaken(d) ? ' (taken)' : ''}`}</title>
                 </circle>
               ))}
             </svg>
@@ -351,13 +351,13 @@ export default function Fans() {
       </section>
 
       <section className="f-wrap f-sec" id="matches">
-        <h2 className="sh2">More matches on sale</h2>
+        <h2 className="sh2">Other events on sale</h2>
         <div className="cards">
-          {MATCHES.map((m) => (
+          {events.filter((x) => x.id !== ev.id).slice(0, 3).map((m) => (
             <div className="cd" key={m.id} onMouseMove={cardMove} onMouseLeave={cardLeave}>
-              <b>{m.name}</b><p>{m.when}</p>
+              <b>{m.name}</b><p>{fmtDT(m.date)} · {m.city || m.venue}</p>
               <div className="acts">
-                <button className="f-btn">{m.cta}</button>
+                <a className="f-btn" href={`#/fans/${m.id}`}>Get tickets</a>
                 <button className="bell" aria-pressed={!!reminders[m.id]} onClick={() => setReminders({ ...reminders, [m.id]: !reminders[m.id] })}>{reminders[m.id] ? 'Reminder set ✓' : 'Remind me'}</button>
               </div>
             </div>
@@ -379,8 +379,9 @@ export default function Fans() {
             <circle className="ball2" cx="60" cy="110" r="7" />
           </svg>
           <dl>
-            <dt>Venue</dt><dd>Demo Indoor Arena, Islamabad</dd>
-            <dt>Gates open</dt><dd>12:30 PM</dd>
+            <dt>Venue</dt><dd>{ev.venue}</dd>
+            <dt>City</dt><dd>{ev.city || '-'}</dd>
+            <dt>Starts</dt><dd>{fmtDT(ev.date)}</dd>
             <dt>Gate A</dt><dd>Courtside, VIP</dd>
             <dt>Gate B</dt><dd>General</dd>
             <dt>Bring</dt><dd>Phone with your ticket QR</dd>
@@ -400,4 +401,100 @@ export default function Fans() {
       </section>
     </div>
   )
+}
+
+const Steps = ({ n }) => (
+  <ol className="f-steps" aria-label="Booking steps">
+    {['Pick event', 'Seats & tickets', 'Your details', 'Confirmed'].map((l, i) => (
+      <li key={l} className={i + 1 === n ? 'cur' : i + 1 < n ? 'done' : ''} aria-current={i + 1 === n ? 'step' : undefined}><b>{i + 1 < n ? '✓' : i + 1}</b>{l}</li>
+    ))}
+  </ol>
+)
+
+function Pick() {
+  const sorted = useMemo(() => [...events].sort((a, b) => new Date(a.date) - new Date(b.date)), [])
+  const first = sorted.find((e) => new Date(e.date) >= new Date()) || sorted[0]
+  const start = first ? new Date(first.date) : new Date()
+  const [month, setMonth] = useState(new Date(start.getFullYear(), start.getMonth(), 1))
+  const [type, setType] = useState('All')
+  const [sel, setSel] = useState(first ? dkey(first.date) : null)
+  const types = ['All', ...new Set(events.map((e) => e.type))]
+  const list = events.filter((e) => type === 'All' || e.type === type)
+  const byDay = {}
+  list.forEach((e) => { (byDay[dkey(e.date)] ||= []).push(e) })
+  const y = month.getFullYear(), m = month.getMonth()
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7
+  const cells = [...Array(offset).fill(null), ...Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => i + 1)]
+  const monthEvents = list.filter((e) => { const d = new Date(e.date); return d.getFullYear() === y && d.getMonth() === m })
+  const selected = sel ? byDay[sel] || [] : []
+  const today = dkey(new Date())
+  const finals = matches.filter((x) => x.status === 'final').slice(0, 6)
+  const tot = (a) => a.reduce((p, c) => p + c, 0)
+  return (
+    <div className="fans">
+      <header className="f-hero"><div className="f-wrap">
+        <Steps n={1} />
+        <span className="f-tag">Demo data · Sample prices</span>
+        <h1>For <em>fans</em></h1>
+        <p className="f-sub">Pick a day on the calendar, choose your seats, then check out.</p>
+      </div></header>
+      {finals.length > 0 && (
+        <div className="f-ticker" aria-label="Recent results"><div className="tr">
+          {[0, 1].map((n) => (
+            <span key={n} className="grp"><span className="live">Latest results</span>
+              {finals.map((x) => <span key={x.id + n}>{teamName(x.home)}<b>{tot(x.home_q)} - {tot(x.away_q)}</b>{teamName(x.away)}</span>)}
+            </span>
+          ))}
+        </div></div>
+      )}
+      <section className="f-wrap f-sec">
+        <div className="fcal-top">
+          <h2 className="sh2">Choose an event</h2>
+          <div className="f-chips">{types.map((t) => <button key={t} className={`f-chip ${type === t ? 'on' : ''}`} onClick={() => setType(t)}>{t}</button>)}</div>
+        </div>
+        <div className="fcal">
+          <div>
+            <div className="fcal-nav">
+              <button aria-label="Previous month" onClick={() => setMonth(new Date(y, m - 1, 1))}>‹</button>
+              <h3>{month.toLocaleString('en-PK', { month: 'long', year: 'numeric' })}</h3>
+              <button aria-label="Next month" onClick={() => setMonth(new Date(y, m + 1, 1))}>›</button>
+            </div>
+            <div className="fcal-grid">
+              {DOW.map((d) => <div key={d} className="dow">{d.toUpperCase()}</div>)}
+              {cells.map((n, i) => {
+                if (!n) return <div key={i} />
+                const k = `${y}-${m}-${n}`, ev = byDay[k] || []
+                return (
+                  <button key={i} onClick={() => setSel(k)} className={`day ${sel === k ? 'sel' : ev.length ? 'has' : ''} ${today === k ? 'today' : ''}`}>
+                    <span>{n}</span>
+                    {ev.slice(0, 2).map((e) => <small key={e.id}>{e.name}</small>)}
+                    {ev.length > 0 && <i />}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <aside>
+            <h3>{selected.length ? 'On this day' : 'No event on this day'}</h3>
+            {selected.map((e) => (
+              <div className="evc" key={e.id}>
+                <span className="f-tag">{e.type}</span>
+                <b>{e.name}</b>
+                <p>{fmtDT(e.date)}</p><p>{e.venue}{e.city ? `, ${e.city}` : ''}</p>
+                <a className="f-btn" href={`#/fans/${e.id}`}>Get tickets</a>
+              </div>
+            ))}
+            <h3 className="mt">This month</h3>
+            {monthEvents.length === 0 && <p className="muted">No events this month.</p>}
+            {monthEvents.map((e) => <button key={e.id} className="mrow" onClick={() => setSel(dkey(e.date))}><b>{e.name}</b><small>{fmtDT(e.date)} · {e.city}</small></button>)}
+          </aside>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+export default function Fans({ id }) {
+  const ev = id ? events.find((e) => String(e.id) === String(id)) : null
+  return ev ? <Booking key={ev.id} ev={ev} /> : <Pick />
 }

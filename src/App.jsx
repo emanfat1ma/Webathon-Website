@@ -316,7 +316,7 @@ export default function App() {
   if (r0 === 'events') page = r1 && r1 !== 'calendar' ? <EventDetail id={r1} reg={setReg} /> : <EventsHub tab={r1 === 'calendar' ? 'calendar' : 'list'} reg={setReg} />
   else if (r0 === 'fixtures') page = r1 ? <MatchDetail id={r1} /> : <TeamsHub tab="fixtures" />
   else if (r0 === 'calendar') page = <EventsHub tab="calendar" reg={setReg} />
-  else if (r0 === 'fans') page = <Fans />
+  else if (r0 === 'fans') page = <Fans id={r1} />
   else if (r0 === 'live') page = <Live />
   else if (r0 === 'teams') page = r1 ? <TeamDetail id={r1} /> : <Teams />
   else if (r0 === 'players') page = <Players />

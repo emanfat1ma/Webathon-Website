@@ -7,7 +7,8 @@ import { events, matches, teams, teamName as tn, demoLive, players, news, venues
 import CalendarPage from './Calendar'
 import HomePage from './Home'
 import LiveFloater from './LiveFloater'      // ← new
-
+import Teams from './Teams'
+import TeamDetail from './TeamDetail'
 import Contacts from './Contacts'
 import Fans from './Fans'
 
@@ -255,14 +256,6 @@ function MatchDetail({ id }) {
 
 const Live = () => <Page title="Live scores"><LiveBox /></Page>
 
-function Teams() {
-  const [q, setQ] = useState('')
-  return (
-    <Page title="Teams"><DemoTag /><Search_ value={q} onChange={setQ} ph="Search teams or cities" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{teams.filter((t) => (t.name + t.city).toLowerCase().includes(q.toLowerCase())).map((t) => <div key={t.id} className="rounded-2xl bg-card p-5"><Trophy className="text-hoop" /><h3 className="mt-2 text-lg font-bold">{t.name}</h3><p className="text-sm text-white/60">{t.city}</p><p className="mt-2 font-display text-2xl">{t.w}W - {t.l}L</p></div>)}</div>
-    </Page>
-  )
-}
 
 function Players() {
   const [q, setQ] = useState(''), [p, setP] = useState('All')
@@ -340,7 +333,7 @@ export default function App() {
   else if (r0 === 'calendar') page = <EventsHub tab="calendar" reg={setReg} />
   else if (r0 === 'fans') page = <Fans />
   else if (r0 === 'live') page = <Live />
-  else if (r0 === 'teams') page = <TeamsHub tab={r1 === 'fixtures' ? 'fixtures' : 'teams'} />
+  else if (r0 === 'teams') page = r1 ? <TeamDetail id={r1} /> : <Teams />
   else if (r0 === 'players') page = <Players />
   else if (r0 === 'news') page = <ExploreHub tab="news" />
   else if (r0 === 'explore') page = <ExploreHub tab={r1 === 'map' ? 'map' : 'news'} />

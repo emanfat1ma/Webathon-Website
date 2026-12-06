@@ -273,9 +273,6 @@ function SupportYourTeam() {
             </div>
             <h3 className="mt-3 text-sm font-bold leading-tight">{t.name}</h3>
             <p className="mt-0.5 text-xs text-white/55">{t.city}</p>
-            <p className="mt-2 font-display text-lg">
-              {t.w}W <span className="text-white/30">-</span> {t.l}L
-            </p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-hoop opacity-0 transition group-hover:opacity-100">
               View team <ChevronRight size={12} />
             </span>

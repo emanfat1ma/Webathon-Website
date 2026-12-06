@@ -5,8 +5,10 @@ import { Menu, X, Radio, Calendar, MapPin, Search, Phone, Mail, Trophy, ChevronR
 import 'leaflet/dist/leaflet.css'
 import { events, matches, teams, teamName as tn, demoLive, players, news, venues, contacts, faqs, gallery } from './data'
 import CalendarPage from './Calendar'
+import Admin from './Admin'
 
-const NAV = [['', 'Home'], ['events', 'Events'], ['calendar', 'Calendar'], ['fixtures', 'Fixtures'], ['live', 'Live'], ['teams', 'Teams'], ['players', 'Players'], ['news', 'News'], ['map', 'Map'], ['contacts', 'Contacts']]
+const NAV = [['', 'Home'], ['events', 'Events'], ['calendar', 'Calendar'], ['fixtures', 'Fixtures'], ['teams', 'Teams'], ['news', 'News'], ['map', 'Map']]
+const MORE = [['live', 'Live'], ['players', 'Players'], ['contacts', 'Contacts']]
 const fmt = (d) => new Date(d).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' })
 const total = (q) => q.reduce((a, b) => a + b, 0)
 
@@ -399,8 +401,6 @@ function Contacts() {
   )
 }
 
-const Admin = () => <Page title="Admin panel"><div className="rounded-2xl border border-dashed border-white/25 p-8 text-white/70">Placeholder. Event, match and news management will be added with Supabase authentication in a later stage.</div></Page>
-
 export default function App() {
   const [r0, r1] = useRoute()
   const [open, setOpen] = useState(false)
@@ -422,10 +422,10 @@ export default function App() {
       <nav className="sticky top-0 z-40 border-b border-white/10 bg-ink/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <a href="#/" className="font-display text-2xl tracking-wide">PBBF <span className="text-hoop">CONNECT</span></a>
-          <div className="hidden gap-4 text-sm lg:flex">{NAV.map(([h, l]) => <a key={l} href={`#/${h}`} className="text-white/75 hover:text-hoop">{l}</a>)}</div>
+          <div className="hidden items-center gap-4 text-sm lg:flex">{NAV.map(([h, l]) => <a key={l} href={`#/${h}`} className="text-white/75 hover:text-hoop">{l}</a>)}<details className="relative"><summary className="cursor-pointer list-none text-white/75 hover:text-hoop">More ▾</summary><div className="absolute right-0 mt-2 w-36 space-y-1 rounded-xl bg-card p-2 shadow-lg">{MORE.map(([h, l]) => <a key={l} href={`#/${h}`} className="block rounded-lg px-3 py-1.5 hover:bg-white/10">{l}</a>)}</div></details></div>
           <button className="lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
         </div>
-        {open && <div className="grid grid-cols-2 gap-2 px-4 pb-4 lg:hidden" onClick={() => setOpen(false)}>{NAV.map(([h, l]) => <a key={l} href={`#/${h}`} className="rounded-lg bg-card px-3 py-2">{l}</a>)}</div>}
+        {open && <div className="grid grid-cols-2 gap-2 px-4 pb-4 lg:hidden" onClick={() => setOpen(false)}>{[...NAV, ...MORE].map(([h, l]) => <a key={l} href={`#/${h}`} className="rounded-lg bg-card px-3 py-2">{l}</a>)}</div>}
       </nav>
       <div className="bg-hoop py-1 text-center text-xs font-bold text-ink">DEMO SITE · All data shown is sample data</div>
       <main>{page}</main>

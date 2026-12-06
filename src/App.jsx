@@ -12,6 +12,7 @@ import TeamDetail from './TeamDetail'
 import Contacts from './Contacts'
 import Fans from './Fans'
 import Live from './Live'
+import Events from './Events'
 
 const NAV = [['', 'Home'], ['events', 'Events'], ['fans', 'For fans'], ['teams', 'For teams'], ['explore', 'News & Map']]
 const MORE = [['live', 'Live'], ['players', 'Players'], ['contacts', 'Contacts']]
@@ -193,20 +194,6 @@ function FAQ() {
 
 const NewsCard = ({ n }) => <a href="#/news" className="rounded-2xl bg-card p-5 hover:ring-1 hover:ring-hoop"><Badge>{n.cat}</Badge><h3 className="mt-3 font-bold">{n.title}</h3><p className="mt-1 text-xs text-white/50">{n.date}</p></a>
 const Page = ({ title, children }) => <div className="mx-auto max-w-6xl space-y-6 px-4 py-10"><h1 className="font-display text-4xl uppercase sm:text-5xl">{title}</h1>{children}</div>
-
-function Events({ reg }) {
-  const [q, setQ] = useState(''), [t, setT] = useState('All')
-  const list = events.filter((e) => (t === 'All' || e.type === t) && e.name.toLowerCase().includes(q.toLowerCase()))
-  return (
-    <Page title="Events & championships">
-      <p className="text-sm text-white/60">All listings are demo data.</p>
-      <Search_ value={q} onChange={setQ} ph="Search events" />
-      <Chips opts={['All', ...new Set(events.map((e) => e.type))]} value={t} onChange={setT} />
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{list.map((e) => <EventCard key={e.id} e={e} onReg={() => reg(e)} />)}</div>
-      {!list.length && <p>No events match.</p>}
-    </Page>
-  )
-}
 
 function EventDetail({ id, reg }) {
   const e = events.find((x) => x.id === id)

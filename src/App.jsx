@@ -11,7 +11,7 @@ import LiveFloater from './LiveFloater'      // ← new
 import Contacts from './Contacts'
 import Fans from './Fans'
 
-const NAV = [['', 'Home'], ['events', 'Events'], ['calendar', 'Calendar'], ['fans', 'For fans'], ['fixtures', 'Fixtures'], ['teams', 'Teams'], ['news', 'News'], ['map', 'Map']]
+const NAV = [['', 'Home'], ['events', 'Events'], ['fans', 'For fans'], ['teams', 'For teams'], ['explore', 'News & Map']]
 const MORE = [['live', 'Live'], ['players', 'Players'], ['contacts', 'Contacts']]
 const fmt = (d) => new Date(d).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' })
 const total = (q) => q.reduce((a, b) => a + b, 0)
@@ -292,6 +292,42 @@ function MapPage() {
 
 
 
+function TabBar({ tabs, cur }) {
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-6">
+      <div className="inline-flex gap-1 rounded-full bg-card p-1" role="tablist">
+        {tabs.map(([key, href, label]) => (
+          <a key={key} href={href} role="tab" aria-selected={cur === key} className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${cur === key ? 'bg-hoop text-ink' : 'text-white/75 hover:bg-white/10'}`}>{label}</a>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// Events + Calendar in one page
+const EventsHub = ({ tab, reg }) => (
+  <>
+    <TabBar cur={tab} tabs={[['list', '#/events', 'List'], ['calendar', '#/events/calendar', 'Calendar']]} />
+    {tab === 'calendar' ? <CalendarPage reg={reg} /> : <Events reg={reg} />}
+  </>
+)
+
+// News + Map in one page
+const ExploreHub = ({ tab }) => (
+  <>
+    <TabBar cur={tab} tabs={[['news', '#/explore', 'News'], ['map', '#/explore/map', 'Map']]} />
+    {tab === 'map' ? <MapPage /> : <News />}
+  </>
+)
+
+// Fixtures + Teams in one "For teams" page
+const TeamsHub = ({ tab }) => (
+  <>
+    <TabBar cur={tab} tabs={[['teams', '#/teams', 'Teams'], ['fixtures', '#/teams/fixtures', 'Fixtures & results']]} />
+    {tab === 'fixtures' ? <Fixtures /> : <Teams />}
+  </>
+)
+
 const Admin = () => <Page title="Admin panel"><div className="rounded-2xl border border-dashed border-white/25 p-8 text-white/70">Placeholder. Event, match and news management will be added with Supabase authentication in a later stage.</div></Page>
 
 export default function App() {
@@ -299,15 +335,16 @@ export default function App() {
   const [open, setOpen] = useState(false)
   const [regEvent, setReg] = useState(null)
   let page
-  if (r0 === 'events') page = r1 ? <EventDetail id={r1} reg={setReg} /> : <Events reg={setReg} />
-  else if (r0 === 'fixtures') page = r1 ? <MatchDetail id={r1} /> : <Fixtures />
-  else if (r0 === 'calendar') page = <CalendarPage reg={setReg} />
+  if (r0 === 'events') page = r1 && r1 !== 'calendar' ? <EventDetail id={r1} reg={setReg} /> : <EventsHub tab={r1 === 'calendar' ? 'calendar' : 'list'} reg={setReg} />
+  else if (r0 === 'fixtures') page = r1 ? <MatchDetail id={r1} /> : <TeamsHub tab="fixtures" />
+  else if (r0 === 'calendar') page = <EventsHub tab="calendar" reg={setReg} />
   else if (r0 === 'fans') page = <Fans />
   else if (r0 === 'live') page = <Live />
-  else if (r0 === 'teams') page = <Teams />
+  else if (r0 === 'teams') page = <TeamsHub tab={r1 === 'fixtures' ? 'fixtures' : 'teams'} />
   else if (r0 === 'players') page = <Players />
-  else if (r0 === 'news') page = <News />
-  else if (r0 === 'map') page = <MapPage />
+  else if (r0 === 'news') page = <ExploreHub tab="news" />
+  else if (r0 === 'explore') page = <ExploreHub tab={r1 === 'map' ? 'map' : 'news'} />
+  else if (r0 === 'map') page = <ExploreHub tab="map" />
   else if (r0 === 'contacts') page = <Contacts />
   else if (r0 === 'admin') page = <Admin />
   else page = <HomePage reg={setReg} />

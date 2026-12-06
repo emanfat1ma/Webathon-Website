@@ -11,6 +11,7 @@ import Teams from './Teams'
 import TeamDetail from './TeamDetail'
 import Contacts from './Contacts'
 import Fans from './Fans'
+import Live from './Live'
 
 const NAV = [['', 'Home'], ['events', 'Events'], ['fans', 'For fans'], ['teams', 'For teams'], ['explore', 'News & Map']]
 const MORE = [['live', 'Live'], ['players', 'Players'], ['contacts', 'Contacts']]
@@ -253,9 +254,6 @@ function MatchDetail({ id }) {
     </Page>
   )
 }
-
-const Live = () => <Page title="Live scores"><LiveBox /></Page>
-
 
 function Players() {
   const [q, setQ] = useState(''), [p, setP] = useState('All')

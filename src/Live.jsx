@@ -3,7 +3,7 @@ import { GoogleGenAI } from '@google/genai'
 import { Radio, RefreshCw, Sparkles } from 'lucide-react'
 import { demoLive } from './data'
 import bgVideo from './assets/videos/contact_page.mp4' // src/assets/videos/contact_page.mp4
-import './live.css'
+import './Live.css'
 
 /* ------------------------------------------------------------------
    CONFIG

@@ -20,7 +20,7 @@ export const demoLive = demo.demoLive
 export const faqs = demo.faqs
 export const gallery = demo.gallery
 
-export const teams = [
+const defaultTeams = [
   { id: 'kbha', name: 'Karachi Basketball Association', city: 'Karachi' },
   { id: 'rdba', name: 'Rawalpindi Division',            city: 'Rawalpindi' },
   { id: 'fdba', name: 'Faisalabad Division',            city: 'Faisalabad' },
@@ -31,6 +31,8 @@ export const teams = [
   { id: 'sdba', name: 'Sargodha Division',              city: 'Sargodha' },
   { id: 'mdba', name: 'Multan Division',                city: 'Multan' },
 ]
+
+export const teams = await load('teams', defaultTeams)
 
 export const teamDetails = {
   kbha: {

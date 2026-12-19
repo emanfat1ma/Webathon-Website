@@ -13,6 +13,8 @@ import Contacts from './Contacts'
 import Fans from './Fans'
 import Live from './Live'
 import Events from './Events'
+import { standings } from './standings'
+import Admin from './Admin'
 
 const NAV = [['', 'Home'], ['events', 'Events'], ['fans', 'For fans'], ['teams', 'Teams']]
 const MORE = [['live', 'Live'],['contacts', 'Contacts'],['explore', 'News & Map']]
@@ -210,14 +212,22 @@ function EventDetail({ id, reg }) {
 }
 
 function Fixtures() {
-  const [q, setQ] = useState(''), [s, setS] = useState('All')
+  const [q, setQ] = useState(''), [s, setS] = useState('All'), [ev, setEv] = useState(events[0]?.id)
   const list = matches.filter((m) => (s === 'All' || m.status === s.toLowerCase()) && (tn(m.home) + tn(m.away)).toLowerCase().includes(q.toLowerCase()))
+  const table = standings(ev)
   return (
     <Page title="Fixtures & results">
-      <p className="text-sm text-white/60">Sample matches only.</p>
       <Search_ value={q} onChange={setQ} ph="Search by team" />
-      <Chips opts={['All', 'Upcoming', 'Final']} value={s} onChange={setS} />
+      <Chips opts={['All', 'Upcoming', 'Live', 'Final']} value={s} onChange={setS} />
       <div className="grid gap-3 md:grid-cols-2">{list.map((m) => <MatchRow key={m.id} m={m} />)}</div>
+      <h2 className="pt-4 font-display text-3xl uppercase">Standings</h2>
+      <select value={ev} onChange={(e) => setEv(e.target.value)} className="rounded-lg border border-white/15 bg-card px-3 py-2">{events.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select>
+      <div className="overflow-x-auto rounded-2xl bg-card p-4">
+        {table.length === 0 ? <p className="text-white/60">No matches for this event yet.</p> : (
+          <table className="w-full text-left text-sm"><thead className="text-xs uppercase text-white/50"><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>PF</th><th>PA</th><th>Pts</th></tr></thead>
+            <tbody>{table.map((r, i) => <tr key={r.id} className="border-t border-white/10"><td className="py-2">{i + 1}</td><td className="font-bold">{r.name}</td><td>{r.p}</td><td>{r.w}</td><td>{r.l}</td><td>{r.pf}</td><td>{r.pa}</td><td className="font-bold text-hoop">{r.pts}</td></tr>)}</tbody></table>
+        )}
+      </div>
     </Page>
   )
 }
@@ -305,8 +315,6 @@ const TeamsHub = ({ tab }) => (
     {tab === 'fixtures' ? <Fixtures /> : <Teams />}
   </>
 )
-
-const Admin = () => <Page title="Admin panel"><div className="rounded-2xl border border-dashed border-white/25 p-8 text-white/70">Placeholder. Event, match and news management will be added with Supabase authentication in a later stage.</div></Page>
 
 export default function App() {
   const [r0, r1] = useRoute()

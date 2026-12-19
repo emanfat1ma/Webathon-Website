@@ -66,6 +66,10 @@ Navigation uses hash links (`#/events`, `#/fixtures/m4`), so no router library i
 - Calendar view, standings table and player profile pages
 - Split `App.jsx` into pages and components
 
+## Admin Credentials
+- email: pressmoss@gmail.com
+- password: pressmoss
+
 ## Notes
 
 Map tiles are from OpenStreetMap contributors. Branding and content are original and not copied from any reference site.

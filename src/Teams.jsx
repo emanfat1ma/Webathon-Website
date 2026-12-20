@@ -2,32 +2,46 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight, MapPin, Search } from 'lucide-react'
 import { teams } from './data'
 import './Teams.css'
+import './TeamsLogos.css'
+import './TeamsHero.css'
 
-/* Loads src/assets/images/1.jpeg ... 55.jpeg automatically, sorted by number.
-   If fewer images exist than teams, they are reused in a loop. */
+/* Loads src/assets/images/1.jpeg ... 55.jpeg automatically, sorted by number. */
 const found = import.meta.glob('./assets/images/*.jpeg', { eager: true, import: 'default' })
 const PHOTOS = Object.entries(found)
   .sort((a, b) => (parseInt(a[0].match(/(\d+)\.jpeg$/)?.[1]) || 0) - (parseInt(b[0].match(/(\d+)\.jpeg$/)?.[1]) || 0))
   .map(([, url]) => url)
 const photo = (i) => (PHOTOS.length ? PHOTOS[((i % PHOTOS.length) + PHOTOS.length) % PHOTOS.length] : '')
 
-function Ball({ size = 92 }) {
-  return (
-    <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true">
-      <circle cx="50" cy="50" r="47" fill="#e8651a" stroke="#2a1206" strokeWidth="4" />
-      <g fill="none" stroke="#2a1206" strokeWidth="3.5">
-        <path d="M3 50h94M50 3v94" />
-        <path d="M17 17c22 20 22 46 0 66M83 17c-22 20-22 46 0 66" />
-      </g>
-    </svg>
-  )
-}
+/* Section images: src/assets/images/6.png, 7.png, 8.png (used in the hero collage and the "Pick your squad" banner) */
+const sec = import.meta.glob('./assets/images/{6,7,8}.png', { eager: true, import: 'default' })
+const SECTION_IMGS = ['6', '7', '8'].map((n) => sec[`./assets/images/${n}.png`]).filter(Boolean)
+
+/* Team logos: edit this list. [file name in src/assets/images, label shown on the slider].
+   A file that does not exist is skipped, so you can add names before the images arrive. */
+const LOGO_FILES = [
+  ['airforce.png', 'Air Force'], ['army.jpg', 'Army'], ['balochistan.png', 'Balochistan'],
+  ['faislabad.jpg', 'Faisalabad'], ['hydrabad.png', 'Hyderabad'], ['islamabad.png', 'Islamabad'],
+  ['karachi.png', 'Karachi'], ['kp.png', 'KP'], ['lahore.jpg', 'Lahore'], ['multan.png', 'Multan'],
+  ['navy.png', 'Navy'], ['ord.jpg', 'ORD'], ['peshawar.png', 'Peshawar'], ['police.jpg', 'Police'],
+  ['punjab.jpg', 'Punjab'], ['quetta.png', 'Quetta'], ['railways.png', 'Railways'],
+  ['rawalpindi.png', 'Rawalpindi'], ['wapda.png', 'WAPDA'],
+]
+const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+const logoFiles = import.meta.glob('./assets/images/*.{png,jpg,jpeg,webp,svg}', { eager: true, import: 'default' })
+const LOGOS = LOGO_FILES
+  .map(([file, label]) => ({ file, label, key: norm(label), fkey: norm(file.replace(/\.\w+$/, '')), url: logoFiles[`./assets/images/${file}`] }))
+  .filter((l) => {
+    if (!l.url) console.warn(`Teams logo not found: src/assets/images/${l.file}`)
+    return !!l.url
+  })
+
+const cardImg = (i) => (SECTION_IMGS.length ? SECTION_IMGS[i % SECTION_IMGS.length] : photo(i * 5 + 3))
+
 
 function TeamCard({ t, i, big }) {
   const ref = useRef(null)
   const [seen, setSeen] = useState(false)
 
-  // rise into view when scrolled to
   useEffect(() => {
     if (!('IntersectionObserver' in window)) { setSeen(true); return }
     const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { setSeen(true); io.disconnect() } }, { threshold: 0.12 })
@@ -35,7 +49,6 @@ function TeamCard({ t, i, big }) {
     return () => io.disconnect()
   }, [])
 
-  // 3D tilt + spotlight that follows the cursor
   const move = (e) => {
     const el = e.currentTarget
     const r = el.getBoundingClientRect()
@@ -52,7 +65,7 @@ function TeamCard({ t, i, big }) {
   return (
     <div ref={ref} className={`tm-card ${big ? 'big' : ''} ${seen ? 'in' : ''}`} style={{ transitionDelay: `${(i % 3) * 70}ms` }}>
       <a className="tm-link" href={`#/teams/${t.id}`} onMouseMove={move} onMouseLeave={leave} aria-label={`${name}, view details`}>
-        {photo(i * 5 + 3) && <img src={photo(i * 5 + 3)} alt="" loading="lazy" />}
+        {cardImg(i) && <img src={cardImg(i)} alt="" loading="lazy" />}
         <span className="tm-slash" aria-hidden="true" />
         <span className="tm-no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
         <div className="tm-info">
@@ -62,6 +75,35 @@ function TeamCard({ t, i, big }) {
         </div>
       </a>
     </div>
+  )
+}
+
+/* Moving slider: two counter-rotating rows of team logos. Pauses on hover/focus. */
+function LogoReel() {
+  const items = useMemo(() => {
+    const base = LOGOS.map((l) => ({ name: l.label, logo: l.url }))
+    let a = [...base]
+    while (a.length && a.length < 10) a = [...a, ...base]
+    return a
+  }, [])
+  if (!items.length) return null
+  const rows = [items, [...items].reverse()]
+
+  return (
+    <section className="lg-reel" aria-label="Team logos">
+      <p className="lg-title">The squads <span>· hover to pause</span></p>
+      {rows.map((row, r) => (
+        <div className="lg-row" key={r}>
+          <div className={`lg-track ${r ? 'rev' : ''}`}>
+            {[...row, ...row].map((it, k) => {
+              const dup = k >= row.length
+              const inner = <><img src={it.logo} alt="" loading="lazy" /><span>{it.name}</span></>
+              return <div key={k} className="lg-item" aria-hidden={dup || undefined}>{inner}</div>
+            })}
+          </div>
+        </div>
+      ))}
+    </section>
   )
 }
 
@@ -76,49 +118,42 @@ export default function Teams() {
   ), [q, city])
 
   const cityCount = new Set(teams.map((t) => t.city).filter(Boolean)).size
-  // photo rows for the reel (doubled so the loop is seamless)
-  const reel = (offset) => Array.from({ length: 14 }, (_, k) => photo(offset + k * 2))
-  const row1 = reel(0), row2 = reel(1)
 
   return (
     <div className="tm">
-      <header className="tm-hero">
-        <div className="tm-wrap">
-          <div>
-            <span className="tm-tag">Demo data · Pakistan Basketball Federation</span>
-            <h1>Teams</h1>
+      <header className="th">
+        <div className="th-bg" style={photo(3) ? { backgroundImage: `url(${photo(3)})` } : undefined} aria-hidden="true" />
+        <div className="tm-wrap th-grid">
+          <div className="th-copy">
+            <span className="th-tag"><i aria-hidden="true" /> Pakistan Basketball Federation</span>
+            <h1><span>Meet the</span> <em>Teams</em></h1>
             <p className="lede">Every divisional unit in one place. Pick a squad, see who they are, and follow the roster.</p>
-            <div className="tm-stats">
+            <div className="th-stats">
               <div className="s"><b>{teams.length}</b><span>Teams</span></div>
               <div className="s"><b>{cityCount}</b><span>Cities</span></div>
-              <div className="s"><b>{PHOTOS.length || '–'}</b><span>Photos</span></div>
+              <div className="s"><b>{LOGOS.length || '–'}</b><span>Logos</span></div>
             </div>
+            <button className="tm-btn th-cta" onClick={() => document.getElementById('squads')?.scrollIntoView({ behavior: 'smooth' })}>
+              Pick your squad <ChevronRight size={16} style={{ transform: 'rotate(90deg)' }} />
+            </button>
           </div>
-          <div style={{ position: 'relative' }} aria-hidden="true">
-            <div className="tm-mosaic">
-              {Array.from({ length: 9 }, (_, k) => (
-                <figure key={k}>{photo(k * 6 + 2) && <img src={photo(k * 6 + 2)} alt="" />}</figure>
-              ))}
-            </div>
-            <div className="tm-ball"><Ball /></div>
+          <div className="th-collage" aria-hidden="true">
+            {['a', 'b', 'c'].map((c, k) => SECTION_IMGS[k] && (
+              <figure key={c} className={c}><img src={SECTION_IMGS[k]} alt="" /></figure>
+            ))}
+            <div className="th-chip"><b>{teams.length}</b><span>squads<br />competing</span></div>
           </div>
         </div>
       </header>
 
-      <div className="tm-reel" aria-hidden="true">
-        {[row1, row2].map((row, r) => (
-          <div key={r} className={`tm-track ${r ? 'rev' : ''}`}>
-            {[...row, ...row].map((src, k) => src && <img key={k} src={src} alt="" loading="lazy" />)}
-          </div>
-        ))}
-      </div>
+      <LogoReel />
 
       <div className="tm-wrap">
-        <div className="tm-controls">
+        <div className="tm-controls" id="squads">
           <div className="tm-head">
-            <h2>Pick your squad</h2>
-            <span className="tm-count" aria-live="polite">{list.length} {list.length === 1 ? 'team' : 'teams'}</span>
-          </div>
+              <h2>Pick your squad</h2>
+              <span className="tm-count" aria-live="polite">{list.length} {list.length === 1 ? 'team' : 'teams'}</span>
+            </div>
           <label className="tm-search">
             <Search size={18} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search teams or cities" aria-label="Search teams or cities" />

@@ -1,0 +1,20 @@
+/* Logo slider + card badge for the Teams page (loaded after Teams.css) */
+.lg-reel{position:relative;overflow:hidden;padding:20px 0 14px;margin-block:8px;border-block:1px solid #ffffff14;background:linear-gradient(180deg,transparent,#ffffff08,transparent);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.lg-title{margin:0 0 12px;padding-inline:max(16px,4vw);font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#ff6a13}
+.lg-title span{color:#aab4d4;letter-spacing:.08em;font-weight:500;text-transform:none}
+.lg-row{display:flex;overflow:hidden;margin-block:10px}
+.lg-track{display:flex;width:max-content;animation:lgmove 45s linear infinite;will-change:transform}
+.lg-track.rev{animation-direction:reverse;animation-duration:55s}
+.lg-reel:hover .lg-track,.lg-reel:focus-within .lg-track{animation-play-state:paused}
+@keyframes lgmove{to{transform:translateX(-50%)}}
+
+.lg-item{flex:none;margin-right:16px;display:flex;align-items:center;gap:12px;padding:8px 22px 8px 8px;border-radius:99px;
+  background:#121c3a;border:1px solid #ffffff1a;color:#e8ecf8;text-decoration:none;min-height:44px;
+  }
+.lg-item img{width:54px;height:54px;flex:none;border-radius:50%;object-fit:contain;background:#fff;padding:4px;box-shadow:0 2px 8px #0008}
+.lg-item span{font:700 16px/1 var(--font-display,Oswald),"Arial Narrow",Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+
+@media(max-width:520px){.lg-item img{width:44px;height:44px}.lg-item span{font-size:14px}}
+
+@media(prefers-reduced-motion:reduce){.lg-row{overflow-x:auto}.lg-track,.lg-track.rev{animation:none}}

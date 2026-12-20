@@ -6,7 +6,10 @@ import 'leaflet/dist/leaflet.css'
 import { events, matches, teams, teamName as tn, demoLive, players, news, venues, contacts, faqs, gallery } from './data'
 import CalendarPage from './Calendar'
 import HomePage from './Home'
-import LiveFloater from './LiveFloater'      // ← new
+import LiveFloater from './LiveFloater'
+import SocialFooter from './SocialFloater'
+import Footer from './Footer'
+import logo from './assets/images/pbbf.png'
 import Teams from './Teams'
 import TeamDetail from './TeamDetail'
 import Contacts from './Contacts'
@@ -17,7 +20,8 @@ import { standings } from './standings'
 import Admin from './Admin'
 
 const NAV = [['', 'Home'], ['events', 'Events'], ['fans', 'For fans'], ['teams', 'Teams']]
-const MORE = [['live', 'Live'],['contacts', 'Contacts'],['explore', 'News & Map']]
+const MORE = [['live', 'Live'], ['contacts', 'Contacts'], ['explore', 'News & Map']]
+const LINKS = [...NAV, ...MORE]
 const fmt = (d) => new Date(d).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' })
 const total = (q) => q.reduce((a, b) => a + b, 0)
 
@@ -278,8 +282,6 @@ function MapPage() {
   )
 }
 
-
-
 function TabBar({ tabs, cur }) {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6">
@@ -337,17 +339,29 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <nav className="sticky top-0 z-40 border-b border-white/10 bg-ink/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <a href="#/" className="font-display text-2xl tracking-wide">PBBF <span className="text-hoop">CONNECT</span></a>
-          <div className="hidden items-center gap-4 text-sm lg:flex">{NAV.map(([h, l]) => <a key={l} href={`#/${h}`} className="text-white/75 hover:text-hoop">{l}</a>)}<details className="relative"><summary className="cursor-pointer list-none text-white/75 hover:text-hoop">More ▾</summary><div className="absolute right-0 mt-2 w-36 space-y-1 rounded-xl bg-card p-2 shadow-lg">{MORE.map(([h, l]) => <a key={l} href={`#/${h}`} className="block rounded-lg px-3 py-1.5 hover:bg-white/10">{l}</a>)}</div></details></div>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3">
+          <a href="#/" className="flex shrink-0 items-center gap-3" aria-label="PBBF Connect home">
+            <img src={logo} alt="" className="h-11 w-auto sm:h-12" />
+            <span className="font-display text-2xl tracking-wide">PBBF <span className="text-hoop">CONNECT</span></span>
+          </a>
+          <div className="hidden items-center gap-6 text-sm font-semibold lg:flex">
+            {LINKS.map(([h, l]) => (
+              <a key={l} href={`#/${h}`} className="whitespace-nowrap text-white/75 transition hover:text-hoop">{l}</a>
+            ))}
+          </div>
           <button className="lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
         </div>
-        {open && <div className="grid grid-cols-2 gap-2 px-4 pb-4 lg:hidden" onClick={() => setOpen(false)}>{[...NAV, ...MORE].map(([h, l]) => <a key={l} href={`#/${h}`} className="rounded-lg bg-card px-3 py-2">{l}</a>)}</div>}
+        {open && (
+          <div className="grid grid-cols-2 gap-2 px-4 pb-4 lg:hidden" onClick={() => setOpen(false)}>
+            {LINKS.map(([h, l]) => <a key={l} href={`#/${h}`} className="rounded-lg bg-card px-3 py-2">{l}</a>)}
+          </div>
+        )}
       </nav>
       <main>{page}</main>
-      <footer className="mt-10 border-t border-white/10 py-8 text-center text-sm text-white/50">PBBF Connect (demo) · <a href="#/admin" className="underline">Admin</a> · Inspired by community sports sites; original branding.</footer>
+      <Footer />
       {regEvent && <Register event={regEvent} onClose={() => setReg(null)} />}
-      <LiveFloater/>
+      <LiveFloater />
+      <SocialFooter />
     </div>
   )
 }

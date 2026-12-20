@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GoogleGenAI } from '@google/genai'
 import { Radio, RefreshCw, Sparkles } from 'lucide-react'
-import { demoLive } from './data'
+import { useLive } from './LiveStore'
 import bgVideo from './assets/videos/contact_page.mp4' // src/assets/videos/contact_page.mp4
 import './Live.css'
 
@@ -53,31 +53,6 @@ function Hoop() {
 }
 
 /* ------------------------------ Data hooks ------------------------------ */
-function useLiveMatch() {
-  const [match, setMatch] = useState(demoLive)
-  const [source, setSource] = useState('demo')
-
-  useEffect(() => {
-    if (!API) return
-    let stop = false
-    const load = async () => {
-      try {
-        const r = await fetch(`${API}/live`)
-        if (!r.ok) throw new Error(r.status)
-        const d = await r.json()
-        if (!stop) { setMatch(d); setSource('live') }
-      } catch {
-        if (!stop) { setMatch(demoLive); setSource('demo') }
-      }
-    }
-    load()
-    const t = setInterval(load, 10000)
-    return () => { stop = true; clearInterval(t) }
-  }, [])
-
-  return { match, source }
-}
-
 const readVotes = (d) => ({ home: Number(d?.home) || 0, away: Number(d?.away) || 0 })
 
 function usePoll() {
@@ -224,6 +199,27 @@ function Poll({ match, poll }) {
   )
 }
 
+/* Offline "AI coach": a simple win-probability model so the demo works with no key / no internet */
+function localPredict(m, crowd) {
+  const hs = Number(m.hs) || 0, as = Number(m.as) || 0
+  const q = parseInt(String(m.period).replace(/\D/g, ''), 10) || 4
+  const [mm, ss] = String(m.clock || '0:0').split(':').map(Number)
+  const left = Math.max(0.5, Math.max(0, 4 - q) * 10 + (mm || 0) + (ss || 0) / 60)
+  const lead = hs - as
+  const z = lead / (1.1 * Math.sqrt(left)) + ((crowd - 50) / 100) * 0.4
+  const hp = Math.min(97, Math.max(3, Math.round(100 / (1 + Math.exp(-1.6 * z)))))
+  const winner = hp >= 50 ? m.home : m.away
+  const leader = lead >= 0 ? m.home : m.away
+  const gap = Math.abs(lead)
+  return {
+    winner, homeWinPct: hp,
+    reasoning: gap === 0
+      ? `It is dead level at ${hs}-${as} in ${m.period}, so every possession matters. The crowd is leaning ${crowd >= 50 ? m.home : m.away}, but this one is anyone's game.`
+      : `${leader} lead ${Math.max(hs, as)}-${Math.min(hs, as)} with ${m.clock || 'time'} left in ${m.period}. ${winner} have the edge, but a quick run could flip it.`,
+    keyFactor: gap >= 8 ? `${leader} up by ${gap} points` : gap === 0 ? 'Level score, momentum decides' : `${leader} lead by only ${gap}`,
+  }
+}
+
 /* ------------------------------ AI predictor ------------------------------ */
 function Predictor({ match, poll }) {
   const [state, setState] = useState({ status: 'idle', data: null, error: '' })
@@ -238,35 +234,31 @@ function Predictor({ match, poll }) {
   const feed = useMemo(() => Object.entries(match).filter(([, v]) => v !== null && typeof v !== 'object'), [match])
 
   const run = async () => {
-    const key = import.meta.env.VITE_GEMINI_API_KEY
-    if (!key) {
-      setState({ status: 'error', data: null, error: 'Missing VITE_GEMINI_API_KEY in your .env file. Add it and restart the dev server.' })
-      return
-    }
     setState({ status: 'loading', data: null, error: '' })
-    setCool(true); timer.current = setTimeout(() => setCool(false), 8000)
+    setCool(true); timer.current = setTimeout(() => setCool(false), 6000)
 
-    const prompt = `You are a basketball analyst. Here is the live match data as JSON:
+    const key = import.meta.env.VITE_GEMINI_API_KEY
+    let d = null
+    if (key) {
+      const prompt = `You are a basketball analyst. Here is the live match data as JSON:
 ${JSON.stringify(match)}
 Fan poll: ${match.home} ${crowd}% vs ${match.away} ${100 - crowd}% (${total} votes).
 Use only this data. Do not invent stats. Reply with JSON only:
 {"winner": "<exact team name from the data>", "homeWinPct": <integer 0-100>, "reasoning": "<two exciting sentences>", "keyFactor": "<max 10 words>"}`
-
-    try {
-      const ai = new GoogleGenAI({ apiKey: key })
-      const res = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-        config: { responseMimeType: 'application/json' },
-      })
-      const d = JSON.parse(res.text.replace(/```json|```/g, '').trim())
-      const hp = Math.min(100, Math.max(0, Math.round(Number(d.homeWinPct))))
-      if (Number.isNaN(hp)) throw new Error('bad format')
-      setState({ status: 'done', data: { ...d, hp }, error: '' })
-    } catch (e) {
-      console.error(e)
-      setState({ status: 'error', data: null, error: 'The AI coach could not answer. Check your API key and try again.' })
+      try {
+        const ai = new GoogleGenAI({ apiKey: key })
+        const res = await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: prompt,
+          config: { responseMimeType: 'application/json' },
+        })
+        d = JSON.parse(res.text.replace(/```json|```/g, '').trim())
+        if (Number.isNaN(Math.round(Number(d.homeWinPct)))) d = null
+      } catch (e) { console.warn('Gemini failed, using offline coach:', e); d = null }
     }
+    if (!d) { await new Promise((r) => setTimeout(r, 900)); d = localPredict(match, crowd) }
+    const hp = Math.min(100, Math.max(0, Math.round(Number(d.homeWinPct))))
+    setState({ status: 'done', data: { ...d, hp }, error: '' })
   }
 
   const { status, data, error } = state
@@ -308,7 +300,7 @@ Use only this data. Do not invent stats. Reply with JSON only:
 
 /* ------------------------------ Page ------------------------------ */
 export default function Live() {
-  const { match, source } = useLiveMatch()
+  const { match, source } = useLive()
   const poll = usePoll()
   const clock = match.clock || match.time || ''
 

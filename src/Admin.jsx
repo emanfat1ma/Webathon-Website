@@ -4,8 +4,9 @@ import { CONFIGS } from './admin/configs.js'
 import Login from './admin/Login.jsx'
 import Manager from './admin/Manager.jsx'
 import Tournament from './admin/Matches.jsx'
+import LiveControl from './admin/LiveControl.jsx'
 
-const STEPS = [['events', 'Create the event or tournament'], ['teams', 'Add the teams'], ['matches', 'Generate fixtures'], ['matches', 'Enter final scores (standings update automatically)']]
+const STEPS = [['events', 'Create the event or tournament'], ['teams', 'Add the teams'], ['matches', 'Generate fixtures'], ['matches', 'Enter final scores (standings update automatically)'], ['live', 'Run the live scoreboard (floater + Live page)']]
 
 export default function Admin() {
   const [session, setSession] = useState(null), [ready, setReady] = useState(false), [tab, setTab] = useState('events')
@@ -17,7 +18,7 @@ export default function Admin() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  const tabs = [...Object.keys(CONFIGS), 'matches']
+  const tabs = [...Object.keys(CONFIGS), 'matches', 'live']
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-10">
@@ -45,12 +46,12 @@ export default function Admin() {
               {tabs.map((t) => (
                 <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
                   className={`min-h-11 cursor-pointer rounded-lg border-2 px-5 text-sm font-bold uppercase tracking-wide transition hover:-translate-y-0.5 hover:border-hoop active:translate-y-0 ${tab === t ? 'border-hoop bg-hoop text-ink shadow-lg shadow-hoop/30' : 'border-white/20 bg-card text-white hover:text-hoop'}`}>
-                  {t === 'matches' ? 'Matches & scores' : CONFIGS[t].label}
+                  {t === 'matches' ? 'Matches & scores' : t === 'live' ? 'Live control' : CONFIGS[t].label}
                 </button>
               ))}
             </div>
 
-            <div role="tabpanel">{tab === 'matches' ? <Tournament /> : <Manager table={tab} />}</div>
+            <div role="tabpanel">{tab === 'matches' ? <Tournament /> : tab === 'live' ? <LiveControl /> : <Manager table={tab} />}</div>
           </>
         )}
     </div>

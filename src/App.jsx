@@ -97,7 +97,7 @@ function Register({ event, onClose }) {
             <input required placeholder="Captain name" className={f} />
             <input required type="email" placeholder="Email" className={f} />
             <select className={f}>{event.divisions.map((d) => <option key={d}>{d}</option>)}</select>
-            <p className="text-xs text-white/50">Demo flow only. Fee shown: {event.fee}.</p>
+            <p className="text-xs text-white/50">Fee: {event.fee}.</p>
             <Btn onClick={() => {}}>Submit registration</Btn>
           </form>
         )}

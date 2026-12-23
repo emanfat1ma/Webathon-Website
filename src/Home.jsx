@@ -115,7 +115,7 @@ function ResultsTicker() {
 // ─── Upcoming matches: horizontal timeline ────────────────────────────────
 function UpcomingMatches() {
   const upcoming = matches
-    .filter((m) => m.status === 'upcoming')
+    .filter((m) => m.status !== 'final' && new Date(m.date) >= new Date())
     .sort((a, b) => new Date(a.date) - new Date(b.date))
     .slice(0, 6)
 

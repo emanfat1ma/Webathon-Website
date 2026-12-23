@@ -343,7 +343,7 @@ export default function App() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3">
           <a href="#/" className="flex shrink-0 items-center gap-3" aria-label="PBBF Connect home">
             <img src={logo} alt="" className="h-11 w-auto sm:h-12" />
-            <span className="font-display text-2xl tracking-wide">PBBF <span className="text-hoop">CONNECT</span></span>
+            <span className="font-display text-2xl tracking-wide">HOOP <span className="text-hoop">SENSE</span></span>
           </a>
           <div className="hidden items-center gap-6 text-sm font-semibold lg:flex">
             {LINKS.map(([h, l]) => (

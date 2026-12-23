@@ -15,7 +15,7 @@ export default function Footer() {
 
       <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div>
-          <a href="#/" className="font-display text-3xl font-bold uppercase text-white">PBBF <span className="text-hoop">Connect</span></a>
+          <a href="#/" className="font-display text-3xl font-bold uppercase text-white">HOOP <span className="text-hoop">SENSE</span></a>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/60">
             The home of Pakistan basketball. Follow fixtures, watch live and back your team.
           </p>

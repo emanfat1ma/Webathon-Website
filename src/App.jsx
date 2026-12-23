@@ -18,6 +18,7 @@ import Live from './Live'
 import Events from './Events'
 import { standings } from './standings'
 import Admin from './Admin'
+import Assistant from './Assistant'
 
 const NAV = [['', 'Home'], ['events', 'Events'], ['fans', 'For fans'], ['teams', 'Teams']]
 const MORE = [['live', 'Live'], ['contacts', 'Contacts'], ['explore', 'News & Map']]
@@ -97,7 +98,7 @@ function Register({ event, onClose }) {
             <input required type="email" placeholder="Email" className={f} />
             <select className={f}>{event.divisions.map((d) => <option key={d}>{d}</option>)}</select>
             <p className="text-xs text-white/50">Demo flow only. Fee shown: {event.fee}.</p>
-            <Btn onClick={() => {}}>Submit demo registration</Btn>
+            <Btn onClick={() => {}}>Submit registration</Btn>
           </form>
         )}
       </div>
@@ -361,6 +362,7 @@ export default function App() {
       <Footer />
       {regEvent && <Register event={regEvent} onClose={() => setReg(null)} />}
       <LiveFloater />
+      <Assistant />
       <SocialFooter />
     </div>
   )

@@ -318,7 +318,6 @@ const TeamsHub = ({ tab }) => (
     {tab === 'fixtures' ? <Fixtures /> : <Teams />}
   </>
 )
-
 export default function App() {
   const [r0, r1] = useRoute()
   const [open, setOpen] = useState(false)
@@ -329,7 +328,7 @@ export default function App() {
   else if (r0 === 'calendar') page = <EventsHub tab="calendar" reg={setReg} />
   else if (r0 === 'fans') page = <Fans id={r1} />
   else if (r0 === 'live') page = <Live />
-  else if (r0 === 'teams') page = r1 ? <TeamDetail id={r1} /> : <Teams />
+  else if (r0 === 'teams') page = !r1 || r1 === 'fixtures' ? <TeamsHub tab={r1 === 'fixtures' ? 'fixtures' : 'teams'} /> : <TeamDetail id={r1} />
   else if (r0 === 'players') page = <Players />
   else if (r0 === 'news') page = <ExploreHub tab="news" />
   else if (r0 === 'explore') page = <ExploreHub tab={r1 === 'map' ? 'map' : 'news'} />
@@ -337,24 +336,28 @@ export default function App() {
   else if (r0 === 'contacts') page = <Contacts />
   else if (r0 === 'admin') page = <Admin />
   else page = <HomePage reg={setReg} />
+
+  // which nav link to highlight, including on sub-pages
+  const section = { calendar: 'events', fixtures: 'teams', news: 'explore', map: 'explore' }[r0] ?? r0
+
   return (
     <div className="min-h-screen">
       <nav className="sticky top-0 z-40 border-b border-white/10 bg-ink/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3">
-          <a href="#/" className="flex shrink-0 items-center gap-3" aria-label="PBBF Connect home">
+          <a href="#/" className="flex shrink-0 items-center gap-3" aria-label="Hoop Sense home">
             <img src={logo} alt="" className="h-11 w-auto sm:h-12" />
             <span className="font-display text-2xl tracking-wide">HOOP <span className="text-hoop">SENSE</span></span>
           </a>
-          <div className="hidden items-center gap-6 text-sm font-semibold lg:flex">
+          <div className="hidden items-center gap-6 lg:flex">
             {LINKS.map(([h, l]) => (
-              <a key={l} href={`#/${h}`} className="whitespace-nowrap text-white/75 transition hover:text-hoop">{l}</a>
+              <a key={l} href={`#/${h}`} aria-current={section === h ? 'page' : undefined} className={`whitespace-nowrap font-semibold transition-all hover:text-hoop ${section === h ? 'text-lg text-hoop' : 'text-sm text-white/75'}`}>{l}</a>
             ))}
           </div>
           <button className="lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
         </div>
         {open && (
           <div className="grid grid-cols-2 gap-2 px-4 pb-4 lg:hidden" onClick={() => setOpen(false)}>
-            {LINKS.map(([h, l]) => <a key={l} href={`#/${h}`} className="rounded-lg bg-card px-3 py-2">{l}</a>)}
+            {LINKS.map(([h, l]) => <a key={l} href={`#/${h}`} aria-current={section === h ? 'page' : undefined} className={`rounded-lg bg-card px-3 py-2 ${section === h ? 'text-lg font-bold text-hoop' : ''}`}>{l}</a>)}
           </div>
         )}
       </nav>

@@ -78,12 +78,11 @@ export default function Assistant() {
 
   return (
     <>
-      <button onClick={() => (open ? close() : setOpen(true))} aria-expanded={open} aria-label="Open basketball assistant" className="fixed bottom-4 right-4 z-40 flex min-h-12 items-center gap-2 rounded-full bg-hoop px-5 font-bold text-ink shadow-lg hover:brightness-110">
+      <button onClick={() => (open ? close() : setOpen(true))} aria-expanded={open} aria-label="Open basketball assistant" className="fixed bottom-32 left-4 z-40 flex min-h-12 items-center gap-2 rounded-full bg-hoop px-5 font-bold text-ink shadow-lg hover:brightness-110">
         <MessageCircle size={20} /> Ask
       </button>
       {open && (
-        <section role="dialog" aria-label="Basketball assistant" className="fixed bottom-20 right-4 z-40 max-h-[calc(100dvh-10.5rem)] w-[calc(100vw-2rem)] max-w-sm space-y-3 overflow-y-auto rounded-2xl border border-white/15 bg-card p-4 shadow-2xl">
-          <div className="sticky -top-4 z-10 -mt-4 flex items-center justify-between bg-card pt-4">
+            <section role="dialog" aria-label="Basketball assistant" className="fixed bottom-4 left-4 z-50 max-h-[calc(100dvh-6rem)] w-[calc(100vw-2rem)] max-w-sm space-y-3 overflow-y-auto rounded-2xl border border-white/15 bg-card p-4 shadow-2xl">              <div className="sticky -top-4 z-10 -mt-4 flex items-center justify-between bg-card pt-4">
             <h2 className="font-display text-xl uppercase">Basketball assistant</h2>
             <div className="flex gap-1">
               <button onClick={() => { setAloud(!aloud); window.speechSynthesis?.cancel() }} aria-pressed={aloud} aria-label={aloud ? 'Turn off reading aloud' : 'Turn on reading aloud'} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10">{aloud ? <Volume2 size={20} /> : <VolumeX size={20} />}</button>

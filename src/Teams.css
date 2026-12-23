@@ -72,3 +72,16 @@
   .tm *,.tm *::before,.tm *::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}
   .tm-card{opacity:1;transform:none}
 }
+/* Reduce space between the toggle and the hero */
+.tm .th {
+  min-height: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.tm .th .th-grid {
+  min-height: 0;
+  margin-top: 0;
+  padding-top: 24px;
+  align-items: start;
+}
